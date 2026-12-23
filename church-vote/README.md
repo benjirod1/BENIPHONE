@@ -34,7 +34,7 @@ After changing songs, press "Clear all votes and start over" on the operator pag
 - Songs without a file there use stand-in hymn verses from `slides/sample-lyrics/`, marked STAND-IN WORDS. The script lists any still in use.
 - `slides/lyrics/` is kept out of git because this repo is public and most lyrics are copyrighted.
 
-Each song is a title slide, one slide per line, then blank paper to hold on while the pad rings. `--textures` rebuilds the paper, dust and wear images used by the voting pages.
+Each song is a title slide, one slide per line, then blank paper to hold on while the pad rings. The paper itself comes from `python3 slides/paper.py`, and `node slides/make.js --textures` rebuilds the ink wear on the voting pages.
 
 ## Running the show
 

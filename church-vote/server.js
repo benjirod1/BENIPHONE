@@ -166,7 +166,7 @@ const files = {
   '/book.woff2': ['book.woff2', 'font/woff2'],
   '/book-italic.woff2': ['book-italic.woff2', 'font/woff2'],
   '/paper.jpg': ['paper.jpg', 'image/jpeg'],
-  '/dust.png': ['dust.png', 'image/png'],
+  '/creases.png': ['creases.png', 'image/png'],
   '/wear.png': ['wear.png', 'image/png'],
 };
 

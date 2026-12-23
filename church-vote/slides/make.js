@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
-const { css, filters, paper, dust, esc } = require('./look.js');
+const { css, filters, paper, creases, esc } = require('./look.js');
 
 const show = JSON.parse(fs.readFileSync(path.join(__dirname, '../songs.json'), 'utf8'));
 const OUT = path.join(__dirname, 'out');
@@ -48,18 +48,13 @@ const foot = (a, b) => `<div class="foot now"><span>${esc(a)}</span><span>${esc(
 
   if (process.argv.includes('--textures')) {
     const pub = path.join(__dirname, '../public');
-    await shoot(page(paper, ''), path.join(pub, 'paper.jpg'), { type: 'jpeg', quality: 78 });
-    await shoot(page('', dust()), path.join(pub, 'dust.png'), { omitBackground: true });
     await shoot(page('', '<div class="fx" style="background:#000;width:1024px;height:1024px;filter:url(#wear)"></div>'), path.join(pub, 'wear.png'), { omitBackground: true, clip: { x: 0, y: 0, width: 1024, height: 1024 } });
     return browser.close();
   }
 
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
-  await shoot(page(paper, ''), path.join(OUT, 'bg.png'));
-  const bg = `<img class="fx" src="data:image/png;base64,${fs.readFileSync(path.join(OUT, 'bg.png')).toString('base64')}">`;
-  fs.rmSync(path.join(OUT, 'bg.png'));
-  const top = dust(), cues = [['Song', 'Era', 'Slide', 'File', 'Words']], missing = [], standIns = [], jobs = [];
+  const cues = [['Song', 'Era', 'Slide', 'File', 'Words']], missing = [], standIns = [], jobs = [];
 
   for (const [n, song] of songs.entries()) {
     const l = lyrics(song.title);
@@ -71,7 +66,7 @@ const foot = (a, b) => `<div class="foot now"><span>${esc(a)}</span><span>${esc(
     let i = 0;
     const slide = async (body, words) => {
       const file = `${dir}/${String(++i).padStart(2, '0')}.jpg`;
-      jobs.push([page(bg, body + top), path.join(OUT, file), { type: 'jpeg', quality: 90 }]);
+      jobs.push([page(paper, body + creases), path.join(OUT, file), { type: 'jpeg', quality: 90 }]);
       cues.push([song.title, song.era || '', i, file, words]);
     };
     await slide(`<div class="title now"><span>${esc(song.title)}</span></div>${foot(l.credit || song.era || '', l.credit ? song.era || '' : right)}`, '(title, during count-in)');
