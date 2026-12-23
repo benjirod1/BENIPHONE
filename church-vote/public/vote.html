@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote for the next song</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/shared.css">
+<style>
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 22px 18px 28px; max-width: 520px; margin: auto; }
+html { background: var(--ground); }
+header { display: flex; justify-content: space-between; align-items: center; min-height: 48px; color: var(--soft); font-size: 17px; }
+#timer { background: var(--text); color: var(--ink); font-weight: 800; font-size: 26px; min-width: 56px; padding: 8px 12px; border-radius: 12px; text-align: center; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+h1 { font-size: clamp(38px, 12vw, 54px); font-weight: 800; line-height: 1; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+#sub { font-size: 20px; color: var(--soft); margin-bottom: 10px; text-wrap: pretty; }
+#songs { display: grid; gap: 12px; }
+.song { position: relative; overflow: hidden; width: 100%; min-height: 92px; padding: 16px 18px; border-radius: 16px; background: var(--song); color: var(--ink); text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 14px; transition: opacity .2s; }
+.song b { font-size: 25px; font-weight: 700; line-height: 1.1; }
+.song span { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.voted .song:not(.mine) { opacity: .55; }
+.song.mine { box-shadow: 0 0 0 4px var(--ground), 0 0 0 8px var(--text); }
+#note { min-height: 28px; font-size: 18px; color: var(--soft); margin-top: 8px; }
+</style>
+</head>
+<body>
+<header><span id="place"></span><span id="timer" class="num" hidden></span></header>
+<main>
+  <h1 id="head">Joining…</h1>
+  <p id="sub"></p>
+  <div id="songs" hidden></div>
+  <p id="note" role="status"></p>
+</main>
+<div id="offline">Reconnecting…</div>
+<script src="/live.js"></script>
+<script>
+let built = '', pending = null, error = '';
+const get = live(render, '?phone');
+
+function render(s) {
+  text('place', s.title);
+  const open = s.phase === 'open';
+  $('songs').hidden = !open;
+  const say = (h, p) => { text('head', h); text('sub', p); };
+  if (s.phase === 'lobby') say("You're in.", 'Voting opens during the first song. Keep this page open.');
+  if (open) say(s.era, 'What should we sing next?');
+  if (s.phase === 'locked') say(s.songs[s.winner].title, s.mine === s.winner ? 'Your pick won. Get ready to sing.' : "That's the winner. Get ready to sing.");
+  if (s.phase === 'closing') say(s.closer.title, 'One last song, all of us together.');
+  if (s.phase === 'thanks') say(s.thanks, s.title);
+  if (!open) { pending = null; error = ''; built = ''; text('note', ''); return; }
+
+  const id = s.round + s.songs.map((x) => x.title).join('|');
+  if (id !== built) {
+    built = id; pending = null; error = '';
+    $('songs').replaceChildren(...s.songs.map((song, i) => {
+      const b = document.createElement('button');
+      b.className = 'song s' + i;
+      b.append(document.createElement('b'), document.createElement('span'));
+      b.firstChild.textContent = song.title;
+      b.onclick = () => vote(i);
+      return b;
+    }));
+  }
+  const mine = pending ?? s.mine;
+  $('songs').classList.toggle('voted', mine !== null);
+  [...$('songs').children].forEach((b, i) => {
+    b.classList.toggle('mine', i === mine);
+    b.setAttribute('aria-pressed', i === mine);
+    b.lastChild.textContent = i === mine ? 'Your vote' : '';
+  });
+  text('note', error || (mine !== null ? 'You can switch until voting closes.' : ''));
+}
+
+async function vote(choice) {
+  const s = get();
+  pending = choice; error = ''; render(s);
+  try {
+    const r = await fetch('/vote', { method: 'POST', body: JSON.stringify({ round: s.round, choice }) });
+    if (!r.ok) throw new Error((await r.json()).error);
+    if (pending === choice && get().round === s.round) { get().mine = choice; pending = null; }
+  } catch (e) {
+    if (pending === choice) pending = null;
+    error = e instanceof TypeError ? "Your vote didn't go through. Tap again." : e.message;
+  }
+  render(get());
+}
+</script>
+</body>
+</html>

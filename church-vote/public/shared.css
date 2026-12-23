@@ -1,0 +1,17 @@
+@font-face { font-family: Bricolage; src: url(/font.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+:root { --ground: #1d2440; --text: #fff8ec; --soft: #d3d0d6; --a: #ffd166; --b: #ff947d; --c: #82cbff; --d: #a5e3a0; --ink: #17151c; }
+/* The whole room changes color with each era. */
+body[data-round="0"] { --ground: #133a35; }
+body[data-round="1"] { --ground: #43183a; }
+body[data-round="2"] { --ground: #15315e; }
+body[data-round="3"] { --ground: #51250f; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--ground); color: var(--text); font-family: Bricolage, system-ui, sans-serif; line-height: 1.2; transition: background-color .8s; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.s0 { --song: var(--a); } .s1 { --song: var(--b); } .s2 { --song: var(--c); } .s3 { --song: var(--d); }
+.num { font-variant-numeric: tabular-nums; }
+#offline { display: none; position: fixed; inset: auto 0 0; padding: 10px; background: #fff; color: #17151c; text-align: center; font-size: 16px; font-weight: 600; z-index: 9; }
+.offline #offline { display: block; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

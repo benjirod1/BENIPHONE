@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/shared.css">
+<style>
+html { background: var(--ground); }
+body { min-height: 100vh; max-width: 860px; margin: auto; padding: 20px; font-size: 18px; }
+header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
+#cue { margin: 22px 0; padding: 22px; border-radius: 16px; background: #0000004d; }
+#cue.go { background: var(--song); color: var(--ink); }
+#cue h1 { font-size: clamp(34px, 7vw, 60px); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
+#cue p { font-size: 20px; margin-top: 8px; }
+#timer { display: inline-block; font-size: 44px; font-weight: 800; margin-top: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.row button { flex: 1 1 130px; min-height: 60px; padding: 12px 16px; border-radius: 12px; background: #ffffff26; font-weight: 600; }
+.row button.main { flex-basis: 100%; min-height: 76px; font-size: 23px; font-weight: 800; background: var(--text); color: var(--ink); }
+h2 { font-size: 18px; font-weight: 600; margin: 26px 0 10px; }
+.song { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 16px; min-height: 58px; border-radius: 12px; background: #0000004d; margin-bottom: 8px; text-align: left; font-size: 20px; border-left: 12px solid var(--song); }
+.song.top { font-weight: 800; background: #00000080; }
+#err { color: #ffd166; min-height: 26px; font-weight: 600; }
+#reset { background: none; text-decoration: underline; padding: 14px 0; margin-top: 26px; color: var(--soft); }
+form { max-width: 340px; margin: 18vh auto; display: grid; gap: 14px; }
+input { font: inherit; font-size: 28px; padding: 12px; border-radius: 12px; border: 0; width: 100%; color: var(--ink); background: #fff; }
+form button { min-height: 60px; border-radius: 12px; background: var(--text); color: var(--ink); font-weight: 800; }
+</style>
+</head>
+<body>
+<form id="login"><label for="pin">Operator PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" autofocus required><button>Open controls</button><p id="loginErr" role="alert"></p></form>
+<div id="controls" hidden>
+  <header><span id="step"></span><span id="phones" class="num"></span></header>
+  <div id="cue"><h1 id="head"></h1><p id="help"></p><span id="timer" class="num" hidden></span></div>
+  <p id="err" role="alert"></p>
+  <div class="row" id="buttons"></div>
+  <div id="override"><h2>Votes. Tap a song to pick it yourself.</h2><div id="songs"></div></div>
+  <button id="reset">Clear all votes and start over</button>
+</div>
+<div id="offline">Lost connection. Reconnecting…</div>
+<script src="/live.js"></script>
+<script>
+let pin = sessionStorage.getItem('pin') || '', get, key = '', seen = null;
+
+async function send(action, extra = {}) {
+  const s = seen || {};
+  const r = await fetch('/control', { method: 'POST', headers: { 'X-Pin': pin }, body: JSON.stringify({ action, phase: s.phase, round: s.round, ...extra }) });
+  if (!r.ok) throw new Error((await r.json()).error);
+}
+async function act(action, extra) {
+  text('err', '');
+  try { await send(action, extra); } catch (e) { text('err', e instanceof TypeError ? "That didn't go through. Tap again." : e.message); }
+}
+async function login() {
+  try {
+    await send('check');
+    sessionStorage.setItem('pin', pin);
+    $('login').hidden = true; $('controls').hidden = false;
+    get ||= live(render);
+  } catch (e) { text('loginErr', e instanceof TypeError ? "Can't reach the server." : e.message); }
+}
+$('login').onsubmit = (e) => { e.preventDefault(); pin = $('pin').value.trim(); login(); };
+if (pin) login();
+$('reset').onclick = () => { if (confirm('Clear every vote and go back to the QR code screen?')) act('reset'); };
+
+const inKey = (k) => (k ? ' in ' + k : '');
+function render(s) {
+  seen = s;
+  const last = s.round === s.rounds - 1;
+  text('step', s.phase === 'lobby' ? 'Before the first vote' : ['open', 'locked'].includes(s.phase) ? `Vote ${s.round + 1} of ${s.rounds}, ${s.era}` : 'Voting finished');
+  text('phones', s.phones + (s.phones === 1 ? ' phone' : ' phones') + ' connected');
+  const cue = $('cue');
+  cue.className = s.phase === 'locked' ? 'go s' + s.winner : '';
+  const say = (h, p) => { text('head', h); text('help', p); };
+  if (s.phase === 'lobby') say('QR code is up', `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.`);
+  if (s.phase === 'open') say('Voting is open', `Now singing ${s.now.title}. ${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
+  if (s.phase === 'locked') say(s.songs[s.winner].title, `Start this next in Playback${inKey(s.key)}.`);
+  if (s.phase === 'closing') say(s.closer.title, `Start the closing song in Playback${inKey(s.closer.key)}.`);
+  if (s.phase === 'thanks') say('Thank you screen is up', "You're done.");
+
+  // Rebuild buttons only when the step changes, so a vote coming in never moves a button mid-tap.
+  const k = s.phase + s.round;
+  if (k !== key) {
+    key = k; text('err', '');
+    const btn = (label, fn, main) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; return b; };
+    const list = {
+      lobby: () => [btn('Open vote 1', () => act('open'), true)],
+      open: () => [btn('Close in 30 seconds', () => act('countdown', { seconds: 30 }), true), btn('10 seconds', () => act('countdown', { seconds: 10 })), btn('60 seconds', () => act('countdown', { seconds: 60 })), btn('Close now', () => act('lock'))],
+      locked: () => [last ? btn('Song started. Show closing song when ready', () => act('closing'), true) : btn('Song started. Open next vote', () => act('open'), true), btn('Reopen this vote', () => act('reopen'))],
+      closing: () => [btn('Show thank you screen', () => act('thanks'), true)],
+      thanks: () => [],
+    }[s.phase]();
+    $('buttons').replaceChildren(...list);
+    $('songs').replaceChildren(...s.songs.map((song, i) => { const b = btn('', () => act('pick', { choice: i })); b.append(document.createElement('span'), document.createElement('span')); b.firstChild.textContent = song.title; b.lastChild.className = 'num'; return b; }));
+  }
+  $('override').hidden = !['open', 'locked'].includes(s.phase);
+  [...$('songs').children].forEach((b, i) => {
+    b.className = `song s${i}` + (i === (s.winner ?? s.leader) ? ' top' : '');
+    b.lastChild.textContent = s.songs[i].votes;
+  });
+}
+</script>
+</body>
+</html>
