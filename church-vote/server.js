@@ -63,10 +63,25 @@ function view() {
     winner: state.phase === 'locked' ? state.winners[state.round] : null,
     leader: leader(),
     now: nowPlaying(),
+    lyric,
     remainingMs: state.endsAt ? Math.max(0, state.endsAt - Date.now()) : null,
     linked: [...clients].some((c) => links.has(c.link)),
     phones: new Set([...clients].filter((c) => c.voter).map((c) => c.voter)).size,
   };
+}
+
+// The line being sung, sent by stage.js. It repeats itself, so silence means that computer is gone and the words come down.
+const LYRIC_MS = Number(process.env.LYRIC_MS || 25000);
+let lyric = null, lyricTimer = null;
+function setLyric(l) {
+  const s = (v) => String(v ?? '').slice(0, 200);
+  const next = l && typeof l === 'object' ? { id: s(l.id), title: s(l.title), now: s(l.now), next: s(l.next), end: !!l.end } : null;
+  clearTimeout(lyricTimer);
+  if (next) lyricTimer = setTimeout(() => setLyric(null), LYRIC_MS);
+  if (JSON.stringify(next) === JSON.stringify(lyric)) return;
+  lyric = next;
+  const v = view(); // straight out: lyrics can't wait for the vote batching
+  for (const c of clients) push(c, v);
 }
 
 let queued = null;
@@ -222,6 +237,7 @@ async function handle(req, res) {
       broadcast();
       return reply(res, 200, { ok: true });
     }
+    if (body.action === 'lyric') { setLyric(body.lyric); return reply(res, 200, { ok: true }); }
     if (!Object.hasOwn(actions, body.action)) return reply(res, 400, { error: 'Unknown action.' });
     // A double tap, or a tap on an out-of-date screen, must not skip a step.
     if (body.action !== 'reset' && (body.phase !== state.phase || body.round !== state.round)) return reply(res, 409, { error: 'The show already moved on. Check the screen and try again.' });

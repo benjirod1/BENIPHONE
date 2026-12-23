@@ -41,7 +41,7 @@ Each song is a title slide, one slide per line, then blank paper to hold on whil
 
 Open `/link` in Google Chrome on a computer that has a MIDI connection to Playback, over https or on `localhost` (Chrome blocks MIDI elsewhere).
 
-1. **MIDI connection.** Playback on the same Mac: in Audio MIDI Setup, open the IAC Driver and add two ports, "To Playback" and "From Playback". Playback on an iPad: use a MIDI network session.
+1. **MIDI connection.** Playback on the same Mac: choose "Playback Port 1", which Playback creates itself, to send songs. To receive cues, turn on the IAC Driver in Audio MIDI Setup and listen on "IAC Driver Bus 1"; in Playback, Settings, MIDI, set Aux 1 to that port on channel 16. Playback on an iPad: use a MIDI network session.
 2. Choose the connection on the page.
 3. In Playback, choose Edit, MIDI Mapping. Tap a song's title, then press Send beside that song on the page. Needs Playback Premium. Mappings belong to that setlist on that device, so do this after the songs are final.
 4. Press **Go live**.
@@ -50,7 +50,36 @@ When a vote closes, the page sends the winning song's note once. According to Mu
 
 Optional: MIDI cues in Playback can open and close the votes. The page lists them.
 
-Everything uses channel 16. This has been tested with simulated MIDI, not with Playback itself.
+Everything uses channel 16.
+
+Tested with Playback 8.7.2 on a Mac, using this page and real votes:
+
+- With a song playing, the next song's note queues it, and it starts when the current section ends.
+- With nothing playing, the note only selects the song. Teach Playback the Play button too, and set "When nothing is playing yet" to Play. That starts it. Play also pauses, so it must only be sent when nothing is playing.
+
+Not yet tested: cues coming back from Playback. Playback does not save MIDI cues to its cloud, so set them up on the Mac used for the service.
+
+## Winner on the confidence monitor
+
+`node stage.js 192.168.1.50:1025` shows "NEXT: Friend of God" on ProPresenter's stage screen when a vote closes, and clears it when the next vote opens. Lyrics are not affected. Run it on a computer on ProPresenter's network, and leave it open.
+
+1. In ProPresenter, turn on Settings, Network, and use the address and port shown there.
+2. Add a Stage Message to the stage layout, next to the lyrics.
+3. Add `--test` to the command to show a test message.
+
+It watches the live site unless you add another address at the end. Tested against a stand-in for ProPresenter, not ProPresenter itself.
+
+## Lyrics on phones
+
+`stage.js` can also put each line on everyone's phone as it is sung. It asks for the operator PIN when it starts; press Return to skip lyrics.
+
+- It follows the slide ProPresenter is showing, so no extra cues are needed. The slides must be the ones made by `slides/make.js`, in order: title, one slide per line, blank paper. The presentation must be named after the song ("Amazing Grace" or "16-amazing-grace").
+- Words come from `slides/lyrics/` on the computer running it, which stays out of git. Stand-in words are never sent to phones.
+- Votes open as a sheet under the words. After voting it shrinks to one line.
+- If that computer or ProPresenter stops answering, the words leave the phones after about 25 seconds.
+- Check that your lyric license covers showing words on people's phones.
+
+Tested against a stand-in for ProPresenter, not ProPresenter itself. Before the service, check that the line on a phone matches the screen: this assumes ProPresenter counts slides from 0.
 
 ## Running the show
 
