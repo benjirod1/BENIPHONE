@@ -1,1 +1,4 @@
 state.json
+slides/out/
+# Real lyrics are copyrighted and this repo is public, so they stay out of git.
+slides/lyrics/

@@ -14,7 +14,6 @@ function live(render, query = '') {
       lastSeen = Date.now();
       offline(false);
       document.body.dataset.phase = latest.phase;
-      document.body.dataset.round = latest.phase === 'lobby' ? 'start' : latest.round % 4;
       render(latest);
       tick();
     };

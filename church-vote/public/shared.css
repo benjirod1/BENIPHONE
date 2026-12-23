@@ -1,17 +1,16 @@
+@font-face { font-family: Gothic; src: url(/gothic.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Book; src: url(/book.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Book; src: url(/book-italic.woff2) format('woff2'); font-style: italic; font-display: swap; }
 @font-face { font-family: Bricolage; src: url(/font.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
-:root { --ground: #1d2440; --text: #fff8ec; --soft: #d3d0d6; --a: #ffd166; --b: #ff947d; --c: #82cbff; --d: #a5e3a0; --ink: #17151c; }
-/* The whole room changes color with each era. */
-body[data-round="0"] { --ground: #133a35; }
-body[data-round="1"] { --ground: #43183a; }
-body[data-round="2"] { --ground: #15315e; }
-body[data-round="3"] { --ground: #51250f; }
+:root { --paper: #e2d8c1; --ink: #1c1713; --faded: #54493d; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-body { background: var(--ground); color: var(--text); font-family: Bricolage, system-ui, sans-serif; line-height: 1.2; transition: background-color .8s; }
+body { color: var(--ink); font-family: Book, Georgia, serif; line-height: 1.2; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
-.s0 { --song: var(--a); } .s1 { --song: var(--b); } .s2 { --song: var(--c); } .s3 { --song: var(--d); }
-.num { font-variant-numeric: tabular-nums; }
-#offline { display: none; position: fixed; inset: auto 0 0; padding: 10px; background: #fff; color: #17151c; text-align: center; font-size: 16px; font-weight: 600; z-index: 9; }
+button:focus-visible, input:focus-visible { outline: 4px solid currentColor; outline-offset: 3px; }
+.gothic { font-family: Gothic, Georgia, serif; font-weight: 400; line-height: .92; padding-bottom: .2em; margin-bottom: -.2em; }
+/* Worn ink: tiny holes punched out of whatever carries this class. */
+.worn { -webkit-mask: url(/wear.png); mask: url(/wear.png); }
+#offline { display: none; position: fixed; inset: auto 0 0; padding: 10px; background: var(--ink); color: #fff8ec; text-align: center; font-size: 18px; z-index: 9; }
 .offline #offline { display: block; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

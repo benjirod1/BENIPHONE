@@ -1,13 +1,56 @@
 {
   "title": "Freedom Life Center",
   "subtitle": "20 years of songs",
-  "opener": { "era": "2006–09", "title": "Mighty to Save", "key": "" },
+  "opener": {
+    "era": "2006–09",
+    "title": "Mighty to Save",
+    "key": ""
+  },
   "rounds": [
-    { "era": "2010–13", "key": "", "default": 0, "songs": ["Our God", "10,000 Reasons", "One Thing Remains"] },
-    { "era": "2014–17", "key": "", "default": 0, "songs": ["Good Good Father", "What a Beautiful Name", "No Longer Slaves"] },
-    { "era": "2018–21", "key": "", "default": 0, "songs": ["Way Maker", "Goodness of God", "Living Hope"] },
-    { "era": "2022–26", "key": "", "default": 0, "songs": ["Gratitude", "Holy Forever", "Praise"] }
+    {
+      "era": "2010–13",
+      "key": "",
+      "default": 0,
+      "songs": [
+        "Our God",
+        "10,000 Reasons",
+        "One Thing Remains"
+      ]
+    },
+    {
+      "era": "2014–17",
+      "key": "",
+      "default": 0,
+      "songs": [
+        "Good Good Father",
+        "What a Beautiful Name",
+        "No Longer Slaves"
+      ]
+    },
+    {
+      "era": "2018–21",
+      "key": "",
+      "default": 0,
+      "songs": [
+        "Way Maker",
+        "Goodness of God",
+        "Living Hope"
+      ]
+    },
+    {
+      "era": "2022–26",
+      "key": "",
+      "default": 0,
+      "songs": [
+        "Gratitude",
+        "Holy Forever",
+        "Praise"
+      ]
+    }
   ],
-  "closer": { "title": "Closing song", "key": "" },
+  "closer": {
+    "title": "Amazing Grace",
+    "key": ""
+  },
   "thanks": "Thank you for singing with us."
 }

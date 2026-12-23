@@ -7,32 +7,32 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/shared.css">
 <style>
-html { background: var(--ground); }
-body { min-height: 100vh; max-width: 860px; margin: auto; padding: 20px; font-size: 18px; }
-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
-#cue { margin: 22px 0; padding: 22px; border-radius: 16px; background: #0000004d; }
-#cue.go { background: var(--song); color: var(--ink); }
+html { background: #1a1613; }
+body { min-height: 100vh; max-width: 860px; margin: auto; padding: 20px; font: 18px/1.2 Bricolage, system-ui, sans-serif; color: #f3ead6; }
+header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; color: #cfc3ad; }
+#cue { margin: 22px 0; padding: 22px; border-radius: 16px; background: #2c2520; }
+#cue.go { background: #e2d8c1; color: var(--ink); }
 #cue h1 { font-size: clamp(34px, 7vw, 60px); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
 #cue p { font-size: 20px; margin-top: 8px; }
 #timer { display: inline-block; font-size: 44px; font-weight: 800; margin-top: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .row button { flex: 1 1 130px; min-height: 60px; padding: 12px 16px; border-radius: 12px; background: #ffffff26; font-weight: 600; }
-.row button.main { flex-basis: 100%; min-height: 76px; font-size: 23px; font-weight: 800; background: var(--text); color: var(--ink); }
+.row button.main { flex-basis: 100%; min-height: 76px; font-size: 23px; font-weight: 800; background: #e2d8c1; color: var(--ink); }
 h2 { font-size: 18px; font-weight: 600; margin: 26px 0 10px; }
-.song { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 16px; min-height: 58px; border-radius: 12px; background: #0000004d; margin-bottom: 8px; text-align: left; font-size: 20px; border-left: 12px solid var(--song); }
-.song.top { font-weight: 800; background: #00000080; }
+.song { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 16px; min-height: 58px; border-radius: 12px; background: #2c2520; margin-bottom: 8px; text-align: left; font-size: 20px; }
+.song.top { font-weight: 800; background: #4d4137; }
 #err { color: #ffd166; min-height: 26px; font-weight: 600; }
-#reset { background: none; text-decoration: underline; padding: 14px 0; margin-top: 26px; color: var(--soft); }
+#reset { background: none; text-decoration: underline; padding: 14px 0; margin-top: 26px; color: #cfc3ad; }
 form { max-width: 340px; margin: 18vh auto; display: grid; gap: 14px; }
 input { font: inherit; font-size: 28px; padding: 12px; border-radius: 12px; border: 0; width: 100%; color: var(--ink); background: #fff; }
-form button { min-height: 60px; border-radius: 12px; background: var(--text); color: var(--ink); font-weight: 800; }
+form button { min-height: 60px; border-radius: 12px; background: #e2d8c1; color: var(--ink); font-weight: 800; }
 </style>
 </head>
 <body>
 <form id="login"><label for="pin">Operator PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" autofocus required><button>Open controls</button><p id="loginErr" role="alert"></p></form>
 <div id="controls" hidden>
   <header><span id="step"></span><span id="phones" class="num"></span></header>
-  <div id="cue"><h1 id="head"></h1><p id="help"></p><span id="timer" class="num" hidden></span></div>
+  <div id="cue"><h1 id="head"></h1><p id="help"></p><span id="timer" hidden style="font-variant-numeric:tabular-nums"></span></div>
   <p id="err" role="alert"></p>
   <div class="row" id="buttons"></div>
   <div id="override"><h2>Votes. Tap a song to pick it yourself.</h2><div id="songs"></div></div>
@@ -71,7 +71,7 @@ function render(s) {
   text('step', s.phase === 'lobby' ? 'Before the first vote' : ['open', 'locked'].includes(s.phase) ? `Vote ${s.round + 1} of ${s.rounds}, ${s.era}` : 'Voting finished');
   text('phones', s.phones + (s.phones === 1 ? ' phone' : ' phones') + ' connected');
   const cue = $('cue');
-  cue.className = s.phase === 'locked' ? 'go s' + s.winner : '';
+  cue.className = s.phase === 'locked' ? 'go' : '';
   const say = (h, p) => { text('head', h); text('help', p); };
   if (s.phase === 'lobby') say('QR code is up', `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.`);
   if (s.phase === 'open') say('Voting is open', `Now singing ${s.now.title}. ${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
@@ -96,7 +96,7 @@ function render(s) {
   }
   $('override').hidden = !['open', 'locked'].includes(s.phase);
   [...$('songs').children].forEach((b, i) => {
-    b.className = `song s${i}` + (i === (s.winner ?? s.leader) ? ' top' : '');
+    b.className = 'song' + (i === (s.winner ?? s.leader) ? ' top' : '');
     b.lastChild.textContent = s.songs[i].votes;
   });
 }

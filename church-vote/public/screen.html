@@ -8,48 +8,49 @@
 <link rel="stylesheet" href="/shared.css">
 <style>
 /* Sized from the screen so it fills any 16:9 output. */
-html { font-size: min(1vw, 1.7778vh); background: var(--ground); }
-body { height: 100vh; overflow: hidden; padding: 4rem 5rem; cursor: none; }
-h1 { font-weight: 800; letter-spacing: -.03em; line-height: .95; text-wrap: balance; }
-.qr { background: #fff; border-radius: 1rem; line-height: 0; }
+html { font-size: min(1vw, 1.7778vh); background: var(--paper); }
+body { height: 100vh; overflow: hidden; padding: 3rem 8.8rem; cursor: none; background: url(/paper.jpg) center / cover; }
+body::after { content: ''; position: fixed; inset: 0; background: url(/dust.png) center / cover; pointer-events: none; }
+/* Real ink edges, only on headings that rarely change. */
+.press { filter: url(#ink); }
+h1 { text-wrap: balance; }
+.qr { background: #fff; line-height: 0; border: .3rem solid var(--ink); position: relative; z-index: 1; }
 .qr img { width: 100%; display: block; }
 section { height: 100%; }
-#lobby { display: grid; grid-template-columns: 1fr 34rem; gap: 5rem; align-items: center; }
-#lobby h1 { font-size: 9rem; }
-#lobby p { font-size: 3rem; margin-top: 2.5rem; color: var(--soft); }
-#lobby .addr { font-size: 2.1rem; color: var(--text); overflow-wrap: anywhere; }
-#ballot { display: grid; grid-template-rows: auto 1fr auto; gap: 2.6rem; }
-.top { display: flex; justify-content: space-between; align-items: center; }
-.top h1 { font-size: 9rem; }
-.top p { font-size: 2.6rem; color: var(--soft); margin-top: .8rem; }
-#timer { font-size: 8rem; font-weight: 800; line-height: 1; background: var(--text); color: var(--ink); border-radius: 1.6rem; padding: 1.2rem 2.4rem; min-width: 14rem; text-align: center; }
-#bars { display: grid; grid-auto-rows: 1fr; gap: 1.4rem; min-height: 0; }
-.bar { position: relative; border-radius: 1.4rem; overflow: hidden; background: #0000004d; display: flex; align-items: center; justify-content: space-between; padding: 0 2.6rem; font-size: 3.8rem; font-weight: 700; }
-.bar i, .bar .over { position: absolute; inset: 0; transition: clip-path .5s cubic-bezier(.2, .8, .2, 1); clip-path: inset(0 calc(100% - var(--w, 0%)) 0 0); }
-.bar i { background: var(--song); }
-/* A dark copy of the label is revealed exactly where the bar covers it, so text stays readable. */
-.bar .over { color: var(--ink); display: flex; align-items: center; justify-content: space-between; padding: 0 2.6rem; }
-.foot { display: flex; align-items: flex-end; justify-content: space-between; font-size: 2.2rem; color: var(--soft); }
-.foot .scan { display: flex; align-items: center; gap: 1.6rem; color: var(--text); font-weight: 600; }
-.foot .qr { width: 12rem; }
-#big { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
-#big p { font-size: 3.6rem; color: var(--soft); margin-bottom: 2rem; }
-#big h1 { font-size: 13rem; }
-#big.win h1 { background: var(--song); color: var(--ink); padding: 2.4rem 3.6rem 2.8rem; border-radius: 2rem; animation: win .6s cubic-bezier(.2, 1.3, .4, 1); }
-@keyframes win { from { transform: scale(.8); opacity: 0; } }
+#lobby { display: grid; grid-template-columns: 1fr 32rem; gap: 4rem; align-items: center; }
+#lobby h1 { font-size: 12rem; }
+#lobby p { font-size: 3.6rem; font-style: italic; margin-top: 3rem; }
+#lobby .addr { font-size: 2.6rem; margin-top: 1rem; overflow-wrap: anywhere; }
+#ballot { display: grid; grid-template-rows: auto 1fr auto; gap: 1.6rem; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; }
+.top h1, #timer { font-size: 9.5rem; }
+.top p { font-size: 3rem; font-style: italic; margin-top: .6rem; }
+#bars { display: grid; grid-auto-rows: 1fr; min-height: 0; }
+.bar { display: flex; flex-direction: column; justify-content: center; gap: .5rem; font-size: 4.4rem; line-height: 1.1; }
+.bar div { display: flex; justify-content: space-between; }
+.bar i { height: 1.3rem; background: var(--ink); transform-origin: left; transform: scaleX(var(--w, 0)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.foot { display: flex; align-items: flex-end; justify-content: space-between; font-size: 2.6rem; font-style: italic; }
+.foot .scan { display: flex; align-items: center; gap: 1.6rem; }
+.foot .qr { width: 9.5rem; }
+#big { display: flex; flex-direction: column; justify-content: center; }
+#big p { font-size: 4rem; font-style: italic; margin-bottom: 1.6rem; }
+#big h1 { font-size: var(--fit, 16rem); }
+#big.win h1 { animation: stamp .45s cubic-bezier(.2, 1.2, .4, 1); transform-origin: left; }
+@keyframes stamp { from { transform: scale(1.25); opacity: 0; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></svg>
 <section id="lobby" hidden>
-  <div><h1 id="sub"></h1><p>Scan to help pick the songs.</p><p class="addr" id="addr"></p></div>
+  <div><h1 id="sub" class="gothic worn press"></h1><p>Scan to help pick the songs.</p><p class="addr" id="addr"></p></div>
   <div class="qr"><img src="/qr.svg" alt="QR code to vote"></div>
 </section>
 <section id="ballot" hidden>
-  <div class="top"><div><h1 id="era"></h1><p>What should we sing next?</p></div><div id="timer" class="num" hidden></div></div>
+  <div class="top"><div><h1 id="era" class="gothic worn press"></h1><p>What should we sing next?</p></div><div id="timer" class="gothic worn" hidden></div></div>
   <div id="bars"></div>
   <div class="foot"><div id="now"></div><div class="scan"><span>Scan to vote</span><div class="qr"><img src="/qr.svg" alt="QR code to vote"></div></div></div>
 </section>
-<section id="big" hidden><p id="lead"></p><h1 id="title"></h1></section>
+<section id="big" hidden><p id="lead"></p><h1 id="title" class="gothic worn press"></h1></section>
 <script src="/live.js"></script>
 <script>
 fetch('/address').then((r) => r.json()).then((a) => text('addr', a.url.replace(/^https?:\/\//, '')));
@@ -59,35 +60,36 @@ live((s) => {
   $('ballot').hidden = s.phase !== 'open';
   const big = $('big');
   big.hidden = !['locked', 'closing', 'thanks'].includes(s.phase);
-  big.className = s.phase === 'locked' ? 'win s' + s.winner : '';
+  big.className = s.phase === 'locked' ? 'win' : '';
   text('sub', s.subtitle);
   if (s.phase === 'locked') { text('lead', 'Next up, from ' + s.era); text('title', s.songs[s.winner].title); }
   if (s.phase === 'closing') { text('lead', 'All of us, one last time'); text('title', s.closer.title); }
   if (s.phase === 'thanks') { text('lead', s.title); text('title', s.thanks); }
+  // Shrink long titles until they fit.
+  for (let size = 16; size >= 6; size--) {
+    big.style.setProperty('--fit', size + 'rem');
+    if (big.scrollHeight <= big.clientHeight && $('title').scrollWidth <= big.clientWidth) break;
+  }
   text('era', s.era);
   text('now', s.now ? 'Now singing: ' + s.now.title : '');
   const id = s.round + s.songs.map((x) => x.title).join('|');
   if (id !== built) {
     built = id;
-    $('bars').replaceChildren(...s.songs.map((song, i) => {
-      const row = document.createElement('div');
-      row.className = 'bar s' + i;
-      const label = (cls) => {
-        const d = document.createElement(cls ? 'div' : 'span'); d.className = cls;
-        const t = document.createElement('span'), n = document.createElement('span');
-        t.textContent = song.title; n.className = 'n num'; d.append(t, n); return d;
-      };
-      const base = label(''); base.style.display = 'contents';
-      const over = label('over'); over.setAttribute('aria-hidden', 'true');
-      row.append(base, document.createElement('i'), over);
+    $('bars').replaceChildren(...s.songs.map((song) => {
+      const row = document.createElement('div'), label = document.createElement('div'), ink = document.createElement('span');
+      row.className = 'bar';
+      label.append(document.createElement('span'), document.createElement('span'));
+      label.firstChild.textContent = song.title;
+      ink.className = 'worn'; ink.append(document.createElement('i')); ink.firstChild.style.display = 'block';
+      row.append(label, ink);
       return row;
     }));
   }
   const max = Math.max(1, ...s.songs.map((x) => x.votes));
   [...$('bars').children].forEach((row, i) => {
     const v = s.songs[i].votes;
-    row.style.setProperty('--w', (v / max) * 100 + '%');
-    row.querySelectorAll('.n').forEach((n) => { n.textContent = v; });
+    row.style.setProperty('--w', v / max);
+    row.firstChild.lastChild.textContent = v;
   });
 });
 </script>

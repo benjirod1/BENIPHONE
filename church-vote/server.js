@@ -162,6 +162,12 @@ const files = {
   '/shared.css': ['shared.css', 'text/css; charset=utf-8'],
   '/live.js': ['live.js', 'text/javascript; charset=utf-8'],
   '/font.woff2': ['font.woff2', 'font/woff2'],
+  '/gothic.woff2': ['gothic.woff2', 'font/woff2'],
+  '/book.woff2': ['book.woff2', 'font/woff2'],
+  '/book-italic.woff2': ['book-italic.woff2', 'font/woff2'],
+  '/paper.jpg': ['paper.jpg', 'image/jpeg'],
+  '/dust.png': ['dust.png', 'image/png'],
+  '/wear.png': ['wear.png', 'image/png'],
 };
 
 async function handle(req, res) {
@@ -170,7 +176,7 @@ async function handle(req, res) {
 
   if (req.method === 'GET' && files[p]) {
     const [file, type] = files[p];
-    const headers = { 'Content-Type': type, 'Cache-Control': p === '/font.woff2' ? 'max-age=86400' : 'no-cache' };
+    const headers = { 'Content-Type': type, 'Cache-Control': /\.(woff2|jpg|png)$/.test(p) ? 'max-age=86400' : 'no-cache' };
     if (p === '/' && !voterOf(req)) headers['Set-Cookie'] = `voter=${crypto.randomBytes(16).toString('hex')}; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax`;
     res.writeHead(200, headers);
     return fs.createReadStream(path.join(__dirname, 'public', file)).pipe(res);

@@ -24,6 +24,18 @@ It prints the addresses to open. Without `OPERATOR_PIN` it makes up a new PIN ea
 Edit `songs.json` and restart. Each era takes 2 to 4 songs. `default` is the song that wins if nobody votes or it is tied for the lead (0 is the first). `key` is optional and shows on the operator page.
 After changing songs, press "Clear all votes and start over" on the operator page.
 
+## Lyric slides
+
+`node slides/make.js` makes a numbered folder of 1920x1080 pictures per song in `slides/out/`, plus `cue-sheet.csv` listing which words go with which slide. It needs Playwright with Chromium.
+
+- Put lyrics in `slides/lyrics/`, named after the song: "Way Maker" is `way-maker.txt`.
+- One line per sung line. A blank line starts a new page. Repeat a chorus as often as you sing it.
+- `@credit ...` on its own line prints on the title slide.
+- Songs without a file there use stand-in hymn verses from `slides/sample-lyrics/`, marked STAND-IN WORDS. The script lists any still in use.
+- `slides/lyrics/` is kept out of git because this repo is public and most lyrics are copyrighted.
+
+Each song is a title slide, one slide per line, then blank paper to hold on while the pad rings. `--textures` rebuilds the paper, dust and wear images used by the voting pages.
+
 ## Running the show
 
 1. Put `/screen` up with the QR code.
