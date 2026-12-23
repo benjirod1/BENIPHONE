@@ -46,7 +46,7 @@ section { height: 100%; }
   <div class="qr"><img src="/qr.svg" alt="QR code to vote"></div>
 </section>
 <section id="ballot" hidden>
-  <div class="top"><div><h1 id="era" class="gothic worn press"></h1><p>What should we sing next?</p></div><div id="timer" class="gothic worn" hidden></div></div>
+  <div class="top"><div><h1 id="era" class="gothic worn press"></h1><p id="ask"></p></div><div id="timer" class="gothic worn" hidden></div></div>
   <div id="bars"></div>
   <div class="foot"><div id="now"></div><div class="scan"><span>Scan to vote</span><div class="qr"><img src="/qr.svg" alt="QR code to vote"></div></div></div>
 </section>
@@ -62,7 +62,7 @@ live((s) => {
   big.hidden = !['locked', 'closing', 'thanks'].includes(s.phase);
   big.className = s.phase === 'locked' ? 'win' : '';
   text('sub', s.subtitle);
-  if (s.phase === 'locked') { text('lead', 'Next up, from ' + s.era); text('title', s.songs[s.winner].title); }
+  if (s.phase === 'locked') { text('lead', (s.now ? 'Next up' : 'First up') + ', from ' + s.era); text('title', s.songs[s.winner].title); }
   if (s.phase === 'closing') { text('lead', 'All of us, one last time'); text('title', s.closer.title); }
   if (s.phase === 'thanks') { text('lead', s.title); text('title', s.thanks); }
   // Shrink long titles until they fit.
@@ -71,6 +71,7 @@ live((s) => {
     if (big.scrollHeight <= big.clientHeight && $('title').scrollWidth <= big.clientWidth) break;
   }
   text('era', s.era);
+  text('ask', s.now ? 'What should we sing next?' : 'What should we sing first?');
   text('now', s.now ? 'Now singing: ' + s.now.title : '');
   const id = s.round + s.songs.map((x) => x.title).join('|');
   if (id !== built) {

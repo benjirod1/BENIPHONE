@@ -7,8 +7,8 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const PORT = 39517, base = `http://127.0.0.1:${PORT}`;
 const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vote-')), 'state.json');
 let proc;
-const start = () => new Promise((ok) => {
-  proc = spawn('node', [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, OPERATOR_PIN: '4321', STATE_FILE: stateFile } });
+const start = (songs = 'test/songs.fixture.json') => new Promise((ok) => {
+  proc = spawn('node', [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, OPERATOR_PIN: '4321', STATE_FILE: stateFile, SONGS_FILE: path.join(__dirname, '..', songs) } });
   proc.stdout.once('data', ok);
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,7 +26,7 @@ async function ctl(action, extra = {}, pin = '4321') {
 
 test('runs a whole show', async (t) => {
   await start();
-  t.after(() => proc.kill());
+  t.after(async () => { proc.kill(); await new Promise((r) => proc.once('exit', r)); });
   const phones = await Promise.all(Array.from({ length: 100 }, phone));
 
   assert.equal(await vote(phones[0], 0, 0), 409, 'no votes in the lobby');
@@ -67,4 +67,20 @@ test('runs a whole show', async (t) => {
   assert.equal(await ctl('thanks'), 200);
   assert.equal(await ctl('reset'), 200);
   assert.equal((await look()).phase, 'lobby');
+});
+
+test('the real song list works, including a vote for the opening song', async (t) => {
+  fs.rmSync(stateFile, { force: true });
+  const show = JSON.parse(fs.readFileSync(path.join(__dirname, '../songs.json'), 'utf8'));
+  await start('songs.json');
+  t.after(() => proc.kill());
+  if (!show.opener) assert.equal((await look()).now, null);
+  for (const r of show.rounds) {
+    assert.equal(await ctl('open'), 200);
+    assert.equal(await ctl('pick', { choice: r.songs.length - 1 }), 200);
+    const s = await look();
+    assert.equal(s.songs[s.winner].title, r.songs.at(-1));
+  }
+  assert.equal(await ctl('closing'), 200);
+  assert.equal((await look()).now.title, show.closer.title);
 });

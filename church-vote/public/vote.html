@@ -42,8 +42,8 @@ function render(s) {
   const open = s.phase === 'open';
   $('songs').hidden = !open;
   const say = (h, p) => { text('head', h); text('sub', p); };
-  if (s.phase === 'lobby') say("You're in.", 'Voting opens during the first song. Keep this page open.');
-  if (open) say(s.era, 'What should we sing next?');
+  if (s.phase === 'lobby') say("You're in.", (s.now ? 'Voting opens during the first song.' : 'Voting opens soon.') + ' Keep this page open.');
+  if (open) say(s.era, s.now ? 'What should we sing next?' : 'What should we sing first?');
   if (s.phase === 'locked') say(s.songs[s.winner].title, s.mine === s.winner ? 'Your pick won. Get ready to sing.' : "That's the winner. Get ready to sing.");
   if (s.phase === 'closing') say(s.closer.title, 'One last song, all of us together.');
   if (s.phase === 'thanks') say(s.thanks, s.title);

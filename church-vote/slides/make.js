@@ -9,7 +9,7 @@ const { css, filters, paper, dust, esc } = require('./look.js');
 const show = JSON.parse(fs.readFileSync(path.join(__dirname, '../songs.json'), 'utf8'));
 const OUT = path.join(__dirname, 'out');
 const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const songs = [show.opener, ...show.rounds.flatMap((r) => r.songs.map((title) => ({ title, era: r.era }))), { era: '', ...show.closer }];
+const songs = [...(show.opener ? [show.opener] : []), ...show.rounds.flatMap((r) => r.songs.map((title) => ({ title, era: r.era }))), { era: '', ...show.closer }];
 
 // Lyric files: one line per sung line, a blank line starts a new page, "@credit ..." prints on the title slide.
 function lyrics(title) {

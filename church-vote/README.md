@@ -21,7 +21,7 @@ It prints the addresses to open. Without `OPERATOR_PIN` it makes up a new PIN ea
 
 ## Change the songs
 
-Edit `songs.json` and restart. Each era takes 2 to 4 songs. `default` is the song that wins if nobody votes or it is tied for the lead (0 is the first). `key` is optional and shows on the operator page.
+Edit `songs.json` and restart. With no `opener`, the first vote picks the opening song; add `"opener": { "era": "", "title": "", "key": "" }` to start with a fixed one instead. Each era takes 2 to 4 songs. `default` is the song that wins if nobody votes or it is tied for the lead (0 is the first). `key` is optional and shows on the operator page.
 After changing songs, press "Clear all votes and start over" on the operator page.
 
 ## Lyric slides
@@ -39,8 +39,8 @@ Each song is a title slide, one slide per line, then blank paper to hold on whil
 ## Running the show
 
 1. Put `/screen` up with the QR code.
-2. Start the opener in Playback, then **Open vote 1**.
-3. About a minute before the song ends, press **Close in 30 seconds**. The vote locks itself.
+2. During the welcome, **Open vote 1** to pick the opening song.
+3. To end a vote, press **Close in 30 seconds**. The vote locks itself. During a song, do this about a minute before it ends.
 4. Start the winner in Playback, then **Open next vote**. Repeat.
 5. After the last vote: closing song, then the thank you screen.
 

@@ -45,7 +45,7 @@ function leader() {
 function nowPlaying() {
   if (state.phase === 'closing') return show.closer;
   if (state.phase === 'thanks') return null;
-  if (state.round === 0) return show.opener;
+  if (state.round === 0) return show.opener || null; // no opener: the first vote picks song one
   const r = show.rounds[state.round - 1];
   return { era: r.era, title: r.songs[state.winners[state.round - 1]], key: r.key };
 }

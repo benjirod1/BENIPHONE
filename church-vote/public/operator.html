@@ -73,8 +73,8 @@ function render(s) {
   const cue = $('cue');
   cue.className = s.phase === 'locked' ? 'go' : '';
   const say = (h, p) => { text('head', h); text('help', p); };
-  if (s.phase === 'lobby') say('QR code is up', `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.`);
-  if (s.phase === 'open') say('Voting is open', `Now singing ${s.now.title}. ${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
+  if (s.phase === 'lobby') say('QR code is up', s.now ? `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.` : 'Open the first vote during the welcome. It picks the opening song.');
+  if (s.phase === 'open') say('Voting is open', `${s.now ? `Now singing ${s.now.title}. ` : ''}${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
   if (s.phase === 'locked') say(s.songs[s.winner].title, `Start this next in Playback${inKey(s.key)}.`);
   if (s.phase === 'closing') say(s.closer.title, `Start the closing song in Playback${inKey(s.closer.key)}.`);
   if (s.phase === 'thanks') say('Thank you screen is up', "You're done.");

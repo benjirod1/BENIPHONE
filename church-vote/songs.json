@@ -1,12 +1,17 @@
 {
   "title": "Freedom Life Center",
   "subtitle": "20 years of songs",
-  "opener": {
-    "era": "2006–09",
-    "title": "Mighty to Save",
-    "key": ""
-  },
   "rounds": [
+    {
+      "era": "2006–09",
+      "key": "",
+      "default": 0,
+      "songs": [
+        "Blessed Be Your Name",
+        "Friend of God",
+        "God of Wonders"
+      ]
+    },
     {
       "era": "2010–13",
       "key": "",
