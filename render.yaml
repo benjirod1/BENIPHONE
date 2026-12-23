@@ -1,0 +1,13 @@
+# One-click setup on render.com for the church song vote (church-vote/).
+services:
+  - type: web
+    name: freedom-life-songs
+    runtime: node
+    plan: free
+    branch: claude/keen-noether-562s4s
+    rootDir: church-vote
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: OPERATOR_PIN
+        sync: false
