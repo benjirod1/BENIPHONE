@@ -5,26 +5,12 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 const { css, filters, paper, creases, esc } = require('./look.js');
+const { slug, lyrics } = require('./lyrics.js');
 
 const show = JSON.parse(fs.readFileSync(path.join(__dirname, '../songs.json'), 'utf8'));
 const OUT = path.join(__dirname, 'out');
-const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const songs = [...(show.opener ? [show.opener] : []), ...show.rounds.flatMap((r) => r.songs.map((title) => ({ title, era: r.era }))), { era: '', ...show.closer }];
 
-// Lyric files: one line per sung line, a blank line starts a new page, "@credit ..." prints on the title slide.
-function lyrics(title) {
-  for (const dir of ['lyrics', 'sample-lyrics']) {
-    const f = path.join(__dirname, dir, slug(title) + '.txt');
-    if (!fs.existsSync(f)) continue;
-    const rows = fs.readFileSync(f, 'utf8').split(/\r?\n/).map((l) => l.trim());
-    return {
-      standIn: rows.includes('# stand-in'),
-      credit: rows.find((l) => l.startsWith('@credit '))?.slice(8) || '',
-      pages: rows.filter((l) => !/^[#@]/.test(l)).join('\n').split(/\n{2,}/).map((p) => p.split('\n').filter(Boolean)).filter((p) => p.length),
-    };
-  }
-  return null;
-}
 const page = (bg, body) => `<style>${css}</style><body>${filters}${bg}${body}</body>`;
 const foot = (a, b) => `<div class="foot now"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
 
