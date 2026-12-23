@@ -20,25 +20,108 @@ h1 { font-size: clamp(56px, 18vw, 84px); text-wrap: balance; overflow-wrap: anyw
 .song b { font-size: 28px; font-weight: 400; line-height: 1.1; }
 .song span { font-size: 20px; font-style: italic; white-space: nowrap; }
 .song.mine { background: var(--ink); color: #f3ead6; }
+/* While a song is on, the words fill the page and the ballot becomes a sheet at the bottom. */
+#words { display: none; position: relative; flex: 1; flex-direction: column; justify-content: center; gap: .55em; font-size: clamp(38px, 11.5vw, 64px); line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; min-height: 0; }
+#words > * { transition: none; }
+#next { color: var(--faded); opacity: .78; font-size: .66em; min-height: 2.2em; }
+#words .title { font-size: clamp(60px, 19vw, 110px); }
+.old { position: absolute; left: 0; right: 0; animation: smudge .5s ease-out forwards; pointer-events: none; }
+.ink { animation: ink .4s ease-out; }
+@keyframes smudge { to { opacity: 0; filter: blur(7px); transform: translate(10px, -.7em); } }
+@keyframes ink { from { opacity: .4; transform: translateY(.6em); } }
+#bar { display: none; width: 100%; min-height: 52px; padding: 10px 2px 0; border-top: 2px solid var(--ink); background: none; text-align: left; font-size: 21px; font-style: italic; justify-content: space-between; gap: 14px; }
+.singing { max-width: 900px; }
+.singing #words { display: flex; }
+.singing main { flex: none; border-top: 2px solid var(--ink); padding-top: 12px; gap: 8px; animation: rise .35s ease-out; }
+@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
+.singing h1 { display: none; }
+.singing #sub { font-size: 21px; margin: 0; }
+.singing #songs { gap: 8px; }
+.singing .song { min-height: 56px; padding: 8px 14px; }
+.singing .song b { font-size: 23px; }
+.singing #note { display: none; }
+.singing.erred #note { display: block; }
+.singing.tucked main { display: none; }
+.singing.tucked #bar { display: flex; }
+.singing.quiet main, .singing.quiet #bar { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .singing { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; column-gap: 28px; height: 100dvh; padding: 10px 24px 12px; }
+  .singing header, .singing #bar { grid-column: 1 / -1; }
+  .singing header { min-height: 40px; }
+  .singing #words { font-size: clamp(30px, 6vw, 48px); }
+  .singing main { grid-area: 2 / 2; width: 42vw; border: 0; padding: 0; justify-content: center; }
+  .singing .song { min-height: 50px; }
+}
 #note { min-height: 28px; font-size: 21px; font-style: italic; margin-top: 6px; }
 </style>
 </head>
 <body>
 <header><span id="place"></span><span id="timer" class="num" hidden></span></header>
+<div id="words"><p id="now"></p><p id="next"></p></div>
 <main>
   <h1 id="head" class="gothic worn">Joining…</h1>
   <p id="sub"></p>
   <div id="songs" hidden></div>
   <p id="note" role="status"></p>
 </main>
+<button id="bar"></button>
 <div id="offline">Reconnecting…</div>
 <script src="/live.js"></script>
 <script>
-let built = '', pending = null, error = '';
+let built = '', pending = null, error = '', changing = false, line = '';
 const get = live(render, '?phone');
+
+function sing(s) {
+  const l = s.phase === 'thanks' ? null : s.lyric;
+  document.body.classList.toggle('singing', !!l);
+  if (!l) { line = ''; return; }
+  stayAwake();
+  text('place', l.title);
+  if (l.id !== line) {
+    const now = $('now'), title = !l.now && !l.end;
+    if (line && now.textContent) {
+      const old = now.cloneNode(true);
+      old.removeAttribute('id');
+      old.classList.remove('ink');
+      old.classList.add('old');
+      old.setAttribute('aria-hidden', 'true');
+      old.style.top = now.offsetTop + 'px';
+      $('words').querySelectorAll('.old').forEach((n) => n.remove());
+      $('words').append(old);
+      setTimeout(() => old.remove(), 600);
+    }
+    line = l.id;
+    now.textContent = title ? l.title : l.now;
+    now.className = title ? 'title gothic' : '';
+    void now.offsetWidth; // restart the animation
+    now.classList.add('ink');
+    text('next', l.next);
+  }
+  // Which part of the vote to show under the words.
+  const open = s.phase === 'open', mine = pending ?? s.mine;
+  if (!open) changing = false;
+  const next = s.phase === 'locked' && s.songs[s.winner].title.toLowerCase() !== l.title.toLowerCase();
+  const tucked = next || (open && mine !== null && !changing && !error);
+  document.body.classList.toggle('tucked', tucked);
+  document.body.classList.toggle('quiet', !open && !next);
+  document.body.classList.toggle('erred', !!error);
+  $('bar').disabled = !open;
+  text('bar', next ? `Next: ${s.songs[s.winner].title}` : open && mine !== null ? `Your vote: ${s.songs[mine].title}. Tap to change.` : '');
+}
+
+// Keep the screen on while there are words to sing. Some phones only allow it after a tap.
+let awake = null;
+async function stayAwake() {
+  if (awake || document.hidden || !navigator.wakeLock) return;
+  awake = 'asking';
+  try { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); } catch { awake = null; }
+}
+document.addEventListener('click', () => { if (line) stayAwake(); });
+document.addEventListener('visibilitychange', () => { if (line) stayAwake(); });
 
 function render(s) {
   text('place', s.title);
+  sing(s);
   const open = s.phase === 'open';
   $('songs').hidden = !open;
   const say = (h, p) => { text('head', h); text('sub', p); };
@@ -51,7 +134,7 @@ function render(s) {
 
   const id = s.round + s.songs.map((x) => x.title).join('|');
   if (id !== built) {
-    built = id; pending = null; error = '';
+    built = id; changing = false; pending = null; error = '';
     $('songs').replaceChildren(...s.songs.map((song, i) => {
       const b = document.createElement('button');
       b.className = 'song';
@@ -70,9 +153,11 @@ function render(s) {
   text('note', error || (mine !== null ? 'You can switch until voting closes.' : ''));
 }
 
+$('bar').onclick = () => { changing = true; render(get()); };
+
 async function vote(choice) {
   const s = get();
-  pending = choice; error = ''; render(s);
+  pending = choice; error = ''; changing = false; render(s);
   try {
     const r = await fetch('/vote', { method: 'POST', body: JSON.stringify({ round: s.round, choice }) });
     if (!r.ok) throw new Error((await r.json()).error);
