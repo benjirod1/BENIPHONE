@@ -7,6 +7,7 @@ Live song voting for a service: the room votes on the next song while you play t
 | `/` | Everyone's phone (what the QR code opens) |
 | `/screen` | Big screen: QR code, live bars, winner |
 | `/operator` | Whoever runs Playback. Needs the PIN |
+| `/link` | A computer at church, in Chrome. Sends winners to Playback over MIDI. Needs the PIN |
 
 ## Run it
 
@@ -36,6 +37,21 @@ After changing songs, press "Clear all votes and start over" on the operator pag
 
 Each song is a title slide, one slide per line, then blank paper to hold on while the pad rings. The paper itself comes from `python3 slides/paper.py`, and `node slides/make.js --textures` rebuilds the ink wear on the voting pages.
 
+## Starting songs in Playback automatically
+
+Open `/link` in Google Chrome on a computer that has a MIDI connection to Playback, over https or on `localhost` (Chrome blocks MIDI elsewhere).
+
+1. **MIDI connection.** Playback on the same Mac: in Audio MIDI Setup, open the IAC Driver and add two ports, "To Playback" and "From Playback". Playback on an iPad: use a MIDI network session.
+2. Choose the connection on the page.
+3. In Playback, choose Edit, MIDI Mapping. Tap a song's title, then press Send beside that song on the page. Needs Playback Premium. Mappings belong to that setlist on that device, so do this after the songs are final.
+4. Press **Go live**.
+
+When a vote closes, the page sends the winning song's note once. According to MultiTracks, a song picked while another is playing starts when the current section ends. Opening, reloading or reconnecting the page never starts a song.
+
+Optional: MIDI cues in Playback can open and close the votes. The page lists them.
+
+Everything uses channel 16. This has been tested with simulated MIDI, not with Playback itself.
+
 ## Running the show
 
 1. Put `/screen` up with the QR code.
@@ -44,7 +60,7 @@ Each song is a title slide, one slide per line, then blank paper to hold on whil
 4. Start the winner in Playback, then **Open next vote**. Repeat.
 5. After the last vote: closing song, then the thank you screen.
 
-This does not control Playback or ProPresenter. The operator starts each winning song by hand.
+The big screen and ProPresenter are not controlled from here. Songs can start by themselves; see below.
 
 One vote per browser. Someone determined could vote again from a private tab.
 

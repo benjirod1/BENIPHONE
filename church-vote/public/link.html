@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playback link</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/shared.css">
+<style>
+html { background: #1a1613; }
+body { max-width: 860px; margin: auto; padding: 20px 20px 60px; font: 18px/1.4 Bricolage, system-ui, sans-serif; color: #f3ead6; }
+h1 { font-size: 40px; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+h2 { font-size: 22px; font-weight: 700; margin: 34px 0 8px; }
+p { color: #cfc3ad; max-width: 62ch; }
+button, select, input[type=password] { font: inherit; min-height: 52px; border-radius: 12px; padding: 10px 16px; }
+button { background: #ffffff26; font-weight: 600; }
+button.main { background: #e2d8c1; color: var(--ink); font-weight: 800; }
+select, input[type=password] { width: 100%; border: 0; background: #2c2520; color: inherit; }
+label { display: block; margin-top: 14px; font-weight: 600; }
+label select { margin-top: 6px; }
+form { max-width: 340px; margin: 18vh auto; display: grid; gap: 14px; }
+#status { margin: 6px 0 20px; padding: 22px; border-radius: 16px; background: #2c2520; }
+#status.live { background: #e2d8c1; color: var(--ink); } #status.live p { color: #54493d; }
+#status button { margin-top: 14px; } #status.live button { background: var(--ink); color: #f3ead6; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 6px 0; border-bottom: 1px solid #ffffff1f; }
+.row small { color: #cfc3ad; font-size: 16px; }
+.row button { flex: none; min-width: 90px; }
+#log { font-size: 16px; color: #cfc3ad; } #log div { padding: 3px 0; }
+#err { color: #ffd166; font-weight: 600; min-height: 26px; }
+</style>
+</head>
+<body>
+<form id="login"><label for="pin">Operator PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required><button class="main">Open Playback link</button><p id="loginErr" role="alert"></p></form>
+<main id="page" hidden>
+  <div id="status"><h1 id="head"></h1><p id="help"></p><button id="live" class="main"></button></div>
+  <p id="err" role="alert"></p>
+
+  <h2>1. Connect</h2>
+  <label>Send songs to Playback through<select id="out"></select></label>
+  <label>Listen for cues from Playback on<select id="in"></select></label>
+
+  <h2>2. Teach Playback each song</h2>
+  <p>In Playback, choose Edit, then MIDI Mapping. Tap a song's title, then press Send next to the same song here.</p>
+  <div id="songs"></div>
+
+  <h2>3. If a song needs a second press</h2>
+  <p>Leave these off unless your test shows you need them. Teach Playback the buttons the same way.</p>
+  <label>When nothing is playing yet, after the song also press<select id="firstThen"><option value="">Nothing</option><option value="play">Play</option></select></label>
+  <label>When a song is already playing, also press<select id="laterThen"><option value="">Nothing</option><option value="select">Select (Jump to)</option></select></label>
+  <div id="extras"></div>
+
+  <h2>4. Let Playback run the voting (optional)</h2>
+  <p>Add these MIDI cues to the songs in Playback, and nobody has to press anything on the operator page.</p>
+  <div id="cues"></div>
+
+  <h2>What just happened</h2>
+  <div id="log"></div>
+</main>
+<div id="offline">Lost connection. Reconnecting…</div>
+<script src="/live.js"></script>
+<script>
+// Everything uses MIDI channel 16 so it stays clear of light and lyric cues.
+const CH = 15, NOTE = { play: 100, select: 101, open: 120, wrap: 121 }, WRAP_SECONDS = 20;
+const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+const store = (k, v) => v === undefined ? localStorage.getItem('link-' + k) || '' : localStorage.setItem('link-' + k, v);
+let pin = sessionStorage.getItem('pin') || '', midi, state = null, isLive = false, songs = [], timers = [];
+
+function log(s) {
+  const d = document.createElement('div');
+  d.textContent = new Date().toLocaleTimeString() + '  ' + s;
+  $('log').prepend(d);
+  while ($('log').children.length > 30) $('log').lastChild.remove();
+}
+async function control(action, extra = {}) {
+  const r = await fetch('/control', { method: 'POST', headers: { 'X-Pin': pin }, body: JSON.stringify({ action, phase: state?.phase, round: state?.round, ...extra }) });
+  if (!r.ok) throw new Error((await r.json()).error);
+}
+const port = () => [...(midi?.outputs.values() || [])].find((o) => o.name === $('out').value && o.state === 'connected');
+function press(note, name) {
+  const o = port();
+  if (!o) { text('err', 'No MIDI connection to Playback. Check step 1.'); log(`Could not send ${name}`); return false; }
+  o.send([0x90 | CH, note, 127]);
+  o.send([0x80 | CH, note, 64], performance.now() + 80);
+  text('err', '');
+  log(`Sent ${name}`);
+  return true;
+}
+function play(song, first) {
+  timers.forEach(clearTimeout); timers = [];
+  if (!press(song.note, song.title)) return;
+  const then = $(first ? 'firstThen' : 'laterThen').value;
+  if (then) timers.push(setTimeout(() => press(NOTE[then], then === 'play' ? 'Play' : 'Select'), 350));
+}
+
+// Called on every update. Fires only when the result changes, never just because the page was opened or reconnected.
+function onState(s) {
+  const was = state;
+  state = s;
+  show();
+  if (!was || !isLive) return;
+  if (s.phase === 'locked' && (was.phase !== 'locked' || was.round !== s.round || was.winner !== s.winner)) {
+    play(songs.find((x) => x.round === s.round && x.choice === s.winner), !s.now && was.phase !== 'locked');
+  }
+  if (s.phase === 'closing' && was.phase !== 'closing') play(songs.at(-1), false);
+}
+
+async function onCue(e) {
+  const [st, note, vel] = e.data;
+  if (!isLive || !state || st !== (0x90 | CH) || !vel) return;
+  try {
+    if (note === NOTE.open) {
+      const last = state.round === state.rounds - 1;
+      if (state.phase === 'lobby' || (state.phase === 'locked' && !last)) { await control('open'); log('Playback opened the vote'); }
+      else log('Open cue ignored: nothing to open right now');
+    }
+    if (note === NOTE.wrap) {
+      if (state.phase === 'open') { if (state.remainingMs === null) { await control('countdown', { seconds: WRAP_SECONDS }); log('Playback started the countdown'); } }
+      else if (state.phase === 'locked' && state.round === state.rounds - 1) { await control('closing'); log('Playback moved to the closing song'); }
+      else log('Close cue ignored: no vote is open');
+    }
+  } catch (err) { text('err', err.message); log('Cue failed: ' + err.message); }
+}
+
+function show() {
+  $('status').classList.toggle('live', isLive);
+  text('head', isLive ? 'Live: votes start songs' : 'Not live');
+  text('help', isLive ? 'Keep this page open. When a vote closes, the winner is sent to Playback.' : 'Set up the steps below, then go live before the service.');
+  text('live', isLive ? 'Stop sending' : 'Go live');
+}
+let awake;
+async function setLive(on) {
+  if (on && !port()) { text('err', 'Choose a MIDI connection in step 1 first.'); return; }
+  try { await control('link', { id, live: on }); } catch (e) { text('err', e.message); return; }
+  isLive = on; timers.forEach(clearTimeout); text('err', ''); log(on ? 'Went live' : 'Stopped'); show();
+  if (on) awake = await navigator.wakeLock?.request('screen').catch(() => null); else awake?.release();
+}
+document.addEventListener('visibilitychange', async () => { if (isLive && !document.hidden) awake = await navigator.wakeLock?.request('screen').catch(() => null); });
+window.addEventListener('beforeunload', (e) => { if (isLive) e.preventDefault(); });
+
+function ports() {
+  for (const [sel, list, none] of [['out', midi.outputs, 'Choose a connection'], ['in', midi.inputs, 'Not listening']]) {
+    const want = store(sel), names = [...list.values()].filter((p) => p.state === 'connected').map((p) => p.name);
+    $(sel).replaceChildren(new Option(none, ''), ...names.map((n) => new Option(n, n)));
+    if (want && !names.includes(want)) $(sel).append(new Option(want + ' (disconnected)', want));
+    $(sel).value = want;
+  }
+  for (const i of midi.inputs.values()) i.onmidimessage = i.name === $('in').value ? onCue : null;
+  if (isLive && !port()) text('err', 'The MIDI connection to Playback dropped. Start songs by hand until it is back.');
+}
+function row(name, detail, button) {
+  const d = document.createElement('div'), t = document.createElement('div'), s = document.createElement('small');
+  d.className = 'row'; t.append(name, document.createElement('br'), s); s.textContent = detail; d.append(t);
+  if (button) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Send'; b.setAttribute('aria-label', 'Send ' + name); b.onclick = button; d.append(b); }
+  return d;
+}
+async function begin() {
+  if (!navigator.requestMIDIAccess) throw new Error('This browser has no MIDI support. Open this page in Google Chrome on a Mac or PC.');
+  const list = await (await fetch('/songs')).json();
+  if (!(await new Promise((ok) => { navigator.locks.request('playback-link', { ifAvailable: true }, (l) => { ok(!!l); return l ? new Promise(() => {}) : null; }); }))) throw new Error('This page is already open in another tab. Use that one.');
+  try { midi = await navigator.requestMIDIAccess(); } catch { throw new Error('Chrome needs permission to use MIDI. Allow it, then reload this page.'); }
+  let note = 36;
+  songs = [...list.rounds.flatMap((r, round) => r.songs.map((title, choice) => ({ title, era: r.era, round, choice }))), { title: list.closer.title, era: 'Closing song' }].map((s) => ({ ...s, note: note++ }));
+  $('songs').replaceChildren(...songs.map((s) => row(s.title, `${s.era}, note ${s.note}`, () => press(s.note, s.title))));
+  $('extras').replaceChildren(row('Play', `Note ${NOTE.play}`, () => press(NOTE.play, 'Play')), row('Select (Jump to)', `Note ${NOTE.select}`, () => press(NOTE.select, 'Select')));
+  $('cues').replaceChildren(
+    row('Open the next vote', `Channel 16, note ${NOTE.open}, velocity 127. Put it near the start of every song except the last era and the closer.`),
+    row('Wrap up', `Channel 16, note ${NOTE.wrap}, velocity 127. Put it at the start of every voted song's final section. It closes the vote after ${WRAP_SECONDS} seconds. In the last era it goes to the closing song.`));
+  for (const k of ['out', 'in', 'firstThen', 'laterThen']) { $(k).value = store(k); $(k).onchange = () => { store(k, $(k).value); ports(); }; }
+  midi.onstatechange = ports; ports();
+  $('live').onclick = () => setLive(!isLive);
+  $('login').hidden = true; $('page').hidden = false;
+  show();
+  live(onState, '?link=' + id);
+}
+$('login').onsubmit = async (e) => {
+  e.preventDefault();
+  pin = $('pin').value.trim();
+  try { await control('check'); sessionStorage.setItem('pin', pin); await begin(); } catch (err) { text('loginErr', err instanceof TypeError ? "Can't reach the server." : err.message); }
+};
+$('pin').value = pin;
+</script>
+</body>
+</html>

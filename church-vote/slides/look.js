@@ -12,7 +12,7 @@ const css = `
 body{width:1920px;height:1080px;overflow:hidden;position:relative;color:#292420;font-family:Book}
 .fx{position:absolute;inset:0;width:100%;height:100%}
 .now{filter:url(#ink)} .next{filter:url(#ink);opacity:.6} .past{filter:url(#smudge);opacity:.6}
-.lines{position:absolute;left:170px;width:1580px;top:0;height:940px;display:flex;flex-direction:column;justify-content:center;font-size:112px;line-height:1.32}
+.lines{position:absolute;left:170px;width:1580px;top:0;height:940px;display:flex;flex-direction:column;justify-content:center;font-family:Gothic;font-size:124px;line-height:1.22;letter-spacing:.012em}
 .lines div{white-space:nowrap}
 .title{position:absolute;left:170px;width:1580px;top:0;height:900px;display:flex;align-items:center;font-family:Gothic;font-size:300px;line-height:.92;text-wrap:balance}
 .foot{position:absolute;left:170px;right:170px;bottom:70px;display:flex;justify-content:space-between;font-size:44px;font-style:italic}`;

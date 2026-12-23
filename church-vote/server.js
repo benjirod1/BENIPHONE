@@ -51,6 +51,7 @@ function nowPlaying() {
 }
 
 const clients = new Set();
+const links = new Set(); // ids of Playback link pages that gave the PIN and are live
 function view() {
   const r = show.rounds[state.round];
   const counts = tally();
@@ -63,6 +64,7 @@ function view() {
     leader: leader(),
     now: nowPlaying(),
     remainingMs: state.endsAt ? Math.max(0, state.endsAt - Date.now()) : null,
+    linked: [...clients].some((c) => links.has(c.link)),
     phones: new Set([...clients].filter((c) => c.voter).map((c) => c.voter)).size,
   };
 }
@@ -159,6 +161,7 @@ const files = {
   '/': ['vote.html', 'text/html; charset=utf-8'],
   '/screen': ['screen.html', 'text/html; charset=utf-8'],
   '/operator': ['operator.html', 'text/html; charset=utf-8'],
+  '/link': ['link.html', 'text/html; charset=utf-8'],
   '/shared.css': ['shared.css', 'text/css; charset=utf-8'],
   '/live.js': ['live.js', 'text/javascript; charset=utf-8'],
   '/font.woff2': ['font.woff2', 'font/woff2'],
@@ -184,7 +187,7 @@ async function handle(req, res) {
   if (req.method === 'GET' && p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
     res.write('retry: 1500\n\n');
-    const c = { res, voter: url.searchParams.has('phone') ? voterOf(req) : null };
+    const c = { res, voter: url.searchParams.has('phone') ? voterOf(req) : null, link: url.searchParams.get('link') };
     clients.add(c);
     req.on('close', () => { clients.delete(c); broadcast(); });
     push(c, view());
@@ -197,6 +200,7 @@ async function handle(req, res) {
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
     return res.end(qr.createSvgTag({ scalable: true, margin: 4 }));
   }
+  if (req.method === 'GET' && p === '/songs') return reply(res, 200, show);
   if (req.method === 'GET' && p === '/address') return reply(res, 200, { url: publicUrl(req) });
 
   if (req.method === 'POST' && p === '/vote') {
@@ -213,6 +217,11 @@ async function handle(req, res) {
     if (!pinOk(req.headers['x-pin'] || '')) { await sleep(700); return reply(res, 401, { error: 'Wrong PIN.' }); }
     const body = await readBody(req);
     if (body.action === 'check') return reply(res, 200, { ok: true });
+    if (body.action === 'link') {
+      if (body.live) links.add(String(body.id)); else links.delete(String(body.id));
+      broadcast();
+      return reply(res, 200, { ok: true });
+    }
     if (!Object.hasOwn(actions, body.action)) return reply(res, 400, { error: 'Unknown action.' });
     // A double tap, or a tap on an out-of-date screen, must not skip a step.
     if (body.action !== 'reset' && (body.phase !== state.phase || body.round !== state.round)) return reply(res, 409, { error: 'The show already moved on. Check the screen and try again.' });
@@ -230,5 +239,5 @@ setInterval(() => { for (const c of clients) c.res.write(': keep-alive\n\n'); },
 schedule();
 server.listen(PORT, () => {
   const base = `http://${lanAddress() || 'localhost'}:${server.address().port}`;
-  console.log(`Phones:      ${process.env.PUBLIC_URL || base}/\nBig screen:  ${base}/screen\nOperator:    ${base}/operator\nOperator PIN: ${PIN}`);
+  console.log(`Phones:      ${process.env.PUBLIC_URL || base}/\nBig screen:  ${base}/screen\nOperator:    ${base}/operator\nPlayback:    ${base}/link\nOperator PIN: ${PIN}`);
 });

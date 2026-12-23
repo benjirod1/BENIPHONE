@@ -69,14 +69,14 @@ function render(s) {
   seen = s;
   const last = s.round === s.rounds - 1;
   text('step', s.phase === 'lobby' ? 'Before the first vote' : ['open', 'locked'].includes(s.phase) ? `Vote ${s.round + 1} of ${s.rounds}, ${s.era}` : 'Voting finished');
-  text('phones', s.phones + (s.phones === 1 ? ' phone' : ' phones') + ' connected');
+  text('phones', s.phones + (s.phones === 1 ? ' phone' : ' phones') + ' connected. Playback link ' + (s.linked ? 'on' : 'off'));
   const cue = $('cue');
   cue.className = s.phase === 'locked' ? 'go' : '';
   const say = (h, p) => { text('head', h); text('help', p); };
   if (s.phase === 'lobby') say('QR code is up', s.now ? `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.` : 'Open the first vote during the welcome. It picks the opening song.');
   if (s.phase === 'open') say('Voting is open', `${s.now ? `Now singing ${s.now.title}. ` : ''}${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
-  if (s.phase === 'locked') say(s.songs[s.winner].title, `Start this next in Playback${inKey(s.key)}.`);
-  if (s.phase === 'closing') say(s.closer.title, `Start the closing song in Playback${inKey(s.closer.key)}.`);
+  if (s.phase === 'locked') say(s.songs[s.winner].title, s.linked ? `Sent to Playback${inKey(s.key)}. If it doesn't start, tap it there.` : `Start this next in Playback${inKey(s.key)}.`);
+  if (s.phase === 'closing') say(s.closer.title, s.linked ? `Sent to Playback${inKey(s.closer.key)}. If it doesn't start, tap it there.` : `Start the closing song in Playback${inKey(s.closer.key)}.`);
   if (s.phase === 'thanks') say('Thank you screen is up', "You're done.");
 
   // Rebuild buttons only when the step changes, so a vote coming in never moves a button mid-tap.
@@ -87,7 +87,7 @@ function render(s) {
     const list = {
       lobby: () => [btn('Open vote 1', () => act('open'), true)],
       open: () => [btn('Close in 30 seconds', () => act('countdown', { seconds: 30 }), true), btn('10 seconds', () => act('countdown', { seconds: 10 })), btn('60 seconds', () => act('countdown', { seconds: 60 })), btn('Close now', () => act('lock'))],
-      locked: () => [last ? btn('Song started. Show closing song when ready', () => act('closing'), true) : btn('Song started. Open next vote', () => act('open'), true), btn('Reopen this vote', () => act('reopen'))],
+      locked: () => [last ? btn('Go to the closing song', () => act('closing'), true) : btn('Song started. Open next vote', () => act('open'), true), btn('Reopen this vote', () => act('reopen'))],
       closing: () => [btn('Show thank you screen', () => act('thanks'), true)],
       thanks: () => [],
     }[s.phase]();
