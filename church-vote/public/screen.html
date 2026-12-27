@@ -29,6 +29,16 @@ section { height: 100%; }
 .bar { display: flex; flex-direction: column; justify-content: center; gap: .5rem; font-size: 4.4rem; line-height: 1.1; }
 .bar div { display: flex; justify-content: space-between; }
 .bar i { height: 1.3rem; background: var(--ink); transform-origin: left; transform: scaleX(var(--w, 0)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+/* Words to recognize each song by. */
+.bar em { font-size: .68em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quoted .top h1, .quoted #timer { font-size: 6.5rem; }
+.quoted .bar { gap: .25rem; }
+.quoted .bar i { height: .8rem; }
+/* Four songs in one vote. */
+#bars:has(> :nth-child(4)) .bar { font-size: 3.7rem; line-height: 1; gap: .4rem; }
+#bars:has(> :nth-child(4)) .bar i { height: .9rem; }
+#bars.quoted-four:has(*) .bar { font-size: 3rem; line-height: 1; gap: .2rem; }
+#bars.quoted-four:has(*) .bar i { height: .5rem; }
 .foot { display: flex; align-items: flex-end; justify-content: space-between; font-size: 2.6rem; font-style: italic; }
 .foot .scan { display: flex; align-items: center; gap: 1.6rem; }
 .foot .qr { width: 9.5rem; }
@@ -63,7 +73,7 @@ live((s) => {
   big.className = s.phase === 'locked' ? 'win' : '';
   text('sub', s.subtitle);
   if (s.phase === 'locked') { text('lead', (s.now ? 'Next up' : 'First up') + ', from ' + s.era); text('title', s.songs[s.winner].title); }
-  if (s.phase === 'closing') { text('lead', 'All of us, one last time'); text('title', s.closer.title); }
+  if (s.phase === 'closing') { text('lead', 'Our last song'); text('title', s.now.title); }
   if (s.phase === 'thanks') { text('lead', s.title); text('title', s.thanks); }
   // Shrink long titles until they fit.
   for (let size = 16; size >= 6; size--) {
@@ -76,13 +86,18 @@ live((s) => {
   const id = s.round + s.songs.map((x) => x.title).join('|');
   if (id !== built) {
     built = id;
+    const quoted = s.songs.some((x) => x.line);
+    $('ballot').classList.toggle('quoted', quoted);
+    $('bars').classList.toggle('quoted-four', quoted && s.songs.length > 3);
     $('bars').replaceChildren(...s.songs.map((song) => {
       const row = document.createElement('div'), label = document.createElement('div'), ink = document.createElement('span');
       row.className = 'bar';
       label.append(document.createElement('span'), document.createElement('span'));
       label.firstChild.textContent = song.title;
       ink.className = 'worn'; ink.append(document.createElement('i')); ink.firstChild.style.display = 'block';
-      row.append(label, ink);
+      row.append(label);
+      if (song.line) { const q = document.createElement('em'); q.textContent = `“${song.line}”`; row.append(q); }
+      row.append(ink);
       return row;
     }));
   }

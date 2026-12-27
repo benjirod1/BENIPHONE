@@ -41,7 +41,8 @@ form button { min-height: 60px; border-radius: 12px; background: #e2d8c1; color:
 <div id="offline">Lost connection. Reconnecting…</div>
 <script src="/live.js"></script>
 <script>
-let pin = sessionStorage.getItem('pin') || '', get, key = '', seen = null;
+// A link ending in #PIN opens the controls unlocked. The part after # never leaves the browser, and is cleared from the address bar.
+let pin = decodeURIComponent(location.hash.slice(1)) || sessionStorage.getItem('pin') || '', get, key = '', seen = null;
 
 async function send(action, extra = {}) {
   const s = seen || {};
@@ -61,6 +62,7 @@ async function login() {
   } catch (e) { text('loginErr', e instanceof TypeError ? "Can't reach the server." : e.message); }
 }
 $('login').onsubmit = (e) => { e.preventDefault(); pin = $('pin').value.trim(); login(); };
+if (location.hash) history.replaceState(null, '', location.pathname);
 if (pin) login();
 $('reset').onclick = () => { if (confirm('Clear every vote and go back to the QR code screen?')) act('reset'); };
 
@@ -76,7 +78,7 @@ function render(s) {
   if (s.phase === 'lobby') say('QR code is up', s.now ? `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.` : 'Open the first vote during the welcome. It picks the opening song.');
   if (s.phase === 'open') say('Voting is open', `${s.now ? `Now singing ${s.now.title}. ` : ''}${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
   if (s.phase === 'locked') say(s.songs[s.winner].title, s.linked ? `Sent to Playback${inKey(s.key)}. If it doesn't start, tap it there.` : `Start this next in Playback${inKey(s.key)}.`);
-  if (s.phase === 'closing') say(s.closer.title, s.linked ? `Sent to Playback${inKey(s.closer.key)}. If it doesn't start, tap it there.` : `Start the closing song in Playback${inKey(s.closer.key)}.`);
+  if (s.phase === 'closing') say(s.now.title, 'This is the last song. When it ends, show the thank you screen.');
   if (s.phase === 'thanks') say('Thank you screen is up', "You're done.");
 
   // Rebuild buttons only when the step changes, so a vote coming in never moves a button mid-tap.
@@ -87,7 +89,7 @@ function render(s) {
     const list = {
       lobby: () => [btn('Open vote 1', () => act('open'), true)],
       open: () => [btn('Close in 30 seconds', () => act('countdown', { seconds: 30 }), true), btn('10 seconds', () => act('countdown', { seconds: 10 })), btn('60 seconds', () => act('countdown', { seconds: 60 })), btn('Close now', () => act('lock'))],
-      locked: () => [last ? btn('Go to the closing song', () => act('closing'), true) : btn('Song started. Open next vote', () => act('open'), true), btn('Reopen this vote', () => act('reopen'))],
+      locked: () => [last ? btn('Last song started', () => act('closing'), true) : btn('Song started. Open next vote', () => act('open'), true), btn('Reopen this vote', () => act('reopen'))],
       closing: () => [btn('Show thank you screen', () => act('thanks'), true)],
       thanks: () => [],
     }[s.phase]();

@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const text = (id, s) => { const n = $(id); if (n.textContent !== String(s)) n.textContent = s; };
 
-function live(render, query = '') {
+function live(render, query = '', events = {}) {
   let es, latest, deadline = null, lastSeen = 0;
   const offline = (on) => document.body.classList.toggle('offline', on);
   const connect = () => {
@@ -17,6 +17,7 @@ function live(render, query = '') {
       render(latest);
       tick();
     };
+    for (const [name, fn] of Object.entries(events)) es.addEventListener(name, (e) => fn(e.data));
     es.onerror = () => { offline(true); if (es.readyState === EventSource.CLOSED) setTimeout(connect, 2000); };
   };
   const tick = () => {

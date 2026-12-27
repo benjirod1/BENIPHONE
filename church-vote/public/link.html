@@ -101,7 +101,6 @@ function onState(s) {
   if (s.phase === 'locked' && (was.phase !== 'locked' || was.round !== s.round || was.winner !== s.winner)) {
     play(songs.find((x) => x.round === s.round && x.choice === s.winner), !s.now && was.phase !== 'locked');
   }
-  if (s.phase === 'closing' && was.phase !== 'closing') play(songs.at(-1), false);
 }
 
 async function onCue(e) {
@@ -111,11 +110,11 @@ async function onCue(e) {
     if (note === NOTE.open) {
       const last = state.round === state.rounds - 1;
       if (state.phase === 'lobby' || (state.phase === 'locked' && !last)) { await control('open'); log('Playback opened the vote'); }
+      else if (state.phase === 'locked') { await control('closing'); log('The last song started'); }
       else log('Open cue ignored: nothing to open right now');
     }
     if (note === NOTE.wrap) {
       if (state.phase === 'open') { if (state.remainingMs === null) { await control('countdown', { seconds: WRAP_SECONDS }); log('Playback started the countdown'); } }
-      else if (state.phase === 'locked' && state.round === state.rounds - 1) { await control('closing'); log('Playback moved to the closing song'); }
       else log('Close cue ignored: no vote is open');
     }
   } catch (err) { text('err', err.message); log('Cue failed: ' + err.message); }
@@ -158,13 +157,14 @@ async function begin() {
   const list = await (await fetch('/songs')).json();
   if (!(await new Promise((ok) => { navigator.locks.request('playback-link', { ifAvailable: true }, (l) => { ok(!!l); return l ? new Promise(() => {}) : null; }); }))) throw new Error('This page is already open in another tab. Use that one.');
   try { midi = await navigator.requestMIDIAccess(); } catch { throw new Error('Chrome needs permission to use MIDI. Allow it, then reload this page.'); }
-  let note = 36;
-  songs = [...list.rounds.flatMap((r, round) => r.songs.map((title, choice) => ({ title, era: r.era, round, choice }))), { title: list.closer.title, era: 'Closing song' }].map((s) => ({ ...s, note: note++ }));
+  // Three notes per era, then a gap of one, then any fourth and fifth songs, so adding a fourth never moves a song already taught to Playback.
+  const n = list.rounds.length, noteFor = (r, i) => (i < 3 ? 36 + 3 * r + i : 37 + 3 * n + r + n * (i - 3));
+  songs = list.rounds.flatMap((r, round) => r.songs.map((title, choice) => ({ title, era: r.era, round, choice, note: noteFor(round, choice) })));
   $('songs').replaceChildren(...songs.map((s) => row(s.title, `${s.era}, note ${s.note}`, () => press(s.note, s.title))));
   $('extras').replaceChildren(row('Play', `Note ${NOTE.play}`, () => press(NOTE.play, 'Play')), row('Select (Jump to)', `Note ${NOTE.select}`, () => press(NOTE.select, 'Select')));
   $('cues').replaceChildren(
-    row('Open the next vote', `Channel 16, note ${NOTE.open}, velocity 127. Put it near the start of every song except the last era and the closer.`),
-    row('Wrap up', `Channel 16, note ${NOTE.wrap}, velocity 127. Put it at the start of every voted song's final section. It closes the vote after ${WRAP_SECONDS} seconds. In the last era it goes to the closing song.`));
+    row('Open the next vote', `Channel 16, note ${NOTE.open}, velocity 127. Put it near the start of every song. In the last era there is no next vote, so it marks the last song as started.`),
+    row('Wrap up', `Channel 16, note ${NOTE.wrap}, velocity 127. Put it at the start of every voted song's final section. It closes the vote after ${WRAP_SECONDS} seconds. In the last era it does nothing.`));
   for (const k of ['out', 'in', 'firstThen', 'laterThen']) { $(k).value = store(k); $(k).onchange = () => { store(k, $(k).value); ports(); }; }
   midi.onstatechange = ports; ports();
   $('live').onclick = () => setLive(!isLive);

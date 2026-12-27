@@ -19,6 +19,8 @@ h1 { font-size: clamp(56px, 18vw, 84px); text-wrap: balance; overflow-wrap: anyw
 .song { width: 100%; min-height: 84px; padding: 14px 18px; border: 3px solid var(--ink); border-radius: 3px; background: none; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 14px; transition: background-color .15s, color .15s; }
 .song b { font-size: 28px; font-weight: 400; line-height: 1.1; }
 .song span { font-size: 20px; font-style: italic; white-space: nowrap; }
+.song b i { display: block; font-size: 21px; line-height: 1.15; margin-top: 4px; text-wrap: pretty; }
+.singing .song b i { font-size: 19px; margin-top: 2px; }
 .song.mine { background: var(--ink); color: #f3ead6; }
 /* While a song is on, the words fill the page and the ballot becomes a sheet at the bottom. */
 #words { display: none; position: relative; flex: 1; flex-direction: column; justify-content: center; gap: .55em; font-size: clamp(38px, 11.5vw, 64px); line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; min-height: 0; }
@@ -52,12 +54,30 @@ h1 { font-size: clamp(56px, 18vw, 84px); text-wrap: balance; overflow-wrap: anyw
   .singing main { grid-area: 2 / 2; width: 42vw; border: 0; padding: 0; justify-content: center; }
   .singing .song { min-height: 50px; }
 }
+/* Photos of the church while a song is on: a print on the paper, with hearts floating up from it. */
+#album { display: none; position: relative; flex: 1; min-height: 0; margin: 6px 0 14px; }
+.pics #album { display: block; }
+.pics #words { display: none; }
+.pics { height: 100vh; height: 100dvh; }
+.print { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 1.4s; }
+.print.on { opacity: 1; }
+.print img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; border: 9px solid #fbf7ee; box-shadow: 0 3px 14px rgb(41 36 32 / .4); filter: sepia(.18) contrast(.97); transform: rotate(var(--tilt)); }
+.print.on img { animation: drift 9s ease-out forwards; }
+@keyframes drift { from { transform: rotate(var(--tilt)) scale(.95); } to { transform: rotate(calc(var(--tilt) * .3)) scale(1); } }
+#heart { position: absolute; right: 2px; bottom: 2px; width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: #f3ead6; display: grid; place-items: center; z-index: 2; }
+#heart:active { transform: scale(.9); }
+#heart svg, .float { width: 32px; height: 32px; fill: currentColor; }
+.float { position: absolute; bottom: 60px; color: #a8322a; pointer-events: none; z-index: 1; animation: float 2.6s ease-out forwards; }
+@keyframes float { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: translate(var(--sway), -46vh) scale(1.25); } }
+@media (orientation: landscape) and (max-height: 520px) { .singing #album { margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .float { display: none; } }
 #note { min-height: 28px; font-size: 21px; font-style: italic; margin-top: 6px; }
 </style>
 </head>
 <body>
 <header><span id="place"></span><span id="timer" class="num" hidden></span></header>
 <div id="words"><p id="now"></p><p id="next"></p></div>
+<div id="album"><button id="heart" aria-label="Send a heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.5 2 12 2 8.2 2 5.3 4.3 3 7.1 3 9 3 10.9 4 12 5.7 13.1 4 15 3 16.9 3 19.7 3 22 5.3 22 8.2 22 12 19 15.5 12 21z"/></svg></button></div>
 <main>
   <h1 id="head" class="gothic worn">Joining…</h1>
   <p id="sub"></p>
@@ -69,15 +89,19 @@ h1 { font-size: clamp(56px, 18vw, 84px); text-wrap: balance; overflow-wrap: anyw
 <script src="/live.js"></script>
 <script>
 let built = '', pending = null, error = '', changing = false, line = '';
-const get = live(render, '?phone');
+const get = live(render, '?phone', { hearts: (n) => rain(Number(n)) });
 
 function sing(s) {
-  const l = s.phase === 'thanks' ? null : s.lyric;
-  document.body.classList.toggle('singing', !!l);
-  if (!l) { line = ''; return; }
+  const p = s.photos, l = s.phase === 'thanks' || p ? null : s.lyric;
+  document.body.classList.toggle('singing', !!(l || p));
+  document.body.classList.toggle('pics', !!p);
+  album(p);
+  if (!l) line = '';
+  if (!l && !p) return;
   stayAwake();
-  text('place', l.title);
-  if (l.id !== line) {
+  const song = l ? l.title : s.now.title;
+  text('place', l || !s.now.era ? song : `${song}, ${s.now.era}`);
+  if (l && l.id !== line) {
     const now = $('now'), title = !l.now && !l.end;
     if (line && now.textContent) {
       const old = now.cloneNode(true);
@@ -100,14 +124,69 @@ function sing(s) {
   // Which part of the vote to show under the words.
   const open = s.phase === 'open', mine = pending ?? s.mine;
   if (!open) changing = false;
-  const next = s.phase === 'locked' && s.songs[s.winner].title.toLowerCase() !== l.title.toLowerCase();
-  const tucked = next || (open && mine !== null && !changing && !error);
+  const next = s.phase === 'locked' && s.songs[s.winner].title.toLowerCase() !== song.toLowerCase();
+  const tucked = next || (open && !changing && !error && (mine !== null || (p && s.remainingMs === null))); // photos stay clear until the countdown
   document.body.classList.toggle('tucked', tucked);
   document.body.classList.toggle('quiet', !open && !next);
   document.body.classList.toggle('erred', !!error);
   $('bar').disabled = !open;
-  text('bar', next ? `Next: ${s.songs[s.winner].title}` : open && mine !== null ? `Your vote: ${s.songs[mine].title}. Tap to change.` : '');
+  text('bar', next ? `Next: ${s.songs[s.winner].title}` : open && mine !== null ? `Your vote: ${s.songs[mine].title}. Tap to change.` : open ? 'Tap to vote for the next song' : '');
 }
+
+// Everyone sees the same photo at the same moment, worked out from how long the song has been on.
+const EACH = 7000;
+let pics = null, began = 0, shown = '';
+function album(p) {
+  if (!p) { if (pics) { pics = null; shown = ''; document.querySelectorAll('.print').forEach((n) => n.remove()); } return; }
+  pics = p.urls; began = performance.now() - p.elapsedMs;
+  turn();
+}
+function turn() {
+  if (!pics) return;
+  const n = Math.floor((performance.now() - began) / EACH), url = pics[n % pics.length];
+  if (url === shown) return;
+  shown = url;
+  const print = document.createElement('div'), img = new Image();
+  print.className = 'print';
+  print.style.setProperty('--tilt', [-2, 1.4, -1, 2.1, -1.6][n % 5] + 'deg');
+  img.alt = '';
+  img.onload = () => {
+    if (shown !== url) return;
+    const old = [...document.querySelectorAll('.print')];
+    $('album').prepend(print);
+    print.append(img);
+    void print.offsetWidth; // start the fade from invisible
+    print.classList.add('on');
+    old.forEach((o) => { o.classList.remove('on'); setTimeout(() => o.remove(), 1500); });
+    new Image().src = pics ? pics[(n + 1) % pics.length] : ''; // have the next one ready
+  };
+  img.src = url;
+}
+setInterval(turn, 250);
+
+let mineOut = 0;
+function float() {
+  const h = $('heart').firstElementChild.cloneNode(true);
+  h.classList.add('float');
+  h.style.right = 12 + Math.random() * 70 + 'px';
+  h.style.setProperty('--sway', Math.random() * 120 - 90 + 'px');
+  h.onanimationend = () => h.remove();
+  $('album').append(h);
+}
+function rain(n) {
+  const own = Math.min(n, mineOut); // mine floated when I tapped
+  mineOut -= own;
+  if (!pics || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < Math.min(n - own, 10); i++) setTimeout(float, Math.random() * 400);
+}
+let tapped = 0;
+$('heart').onclick = () => {
+  if (performance.now() - tapped < 170) return;
+  tapped = performance.now();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) float();
+  mineOut++;
+  fetch('/heart', { method: 'POST' }).catch(() => { mineOut = Math.max(0, mineOut - 1); });
+};
 
 // Keep the screen on while there are words to sing. Some phones only allow it after a tap.
 let awake = null;
@@ -116,8 +195,8 @@ async function stayAwake() {
   awake = 'asking';
   try { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); } catch { awake = null; }
 }
-document.addEventListener('click', () => { if (line) stayAwake(); });
-document.addEventListener('visibilitychange', () => { if (line) stayAwake(); });
+document.addEventListener('click', () => { if (line || pics) stayAwake(); });
+document.addEventListener('visibilitychange', () => { if (line || pics) stayAwake(); });
 
 function render(s) {
   text('place', s.title);
@@ -128,7 +207,7 @@ function render(s) {
   if (s.phase === 'lobby') say("You're in.", (s.now ? 'Voting opens during the first song.' : 'Voting opens soon.') + ' Keep this page open.');
   if (open) say(s.era, s.now ? 'What should we sing next?' : 'What should we sing first?');
   if (s.phase === 'locked') say(s.songs[s.winner].title, s.mine === s.winner ? 'Your pick won. Get ready to sing.' : "That's the winner. Get ready to sing.");
-  if (s.phase === 'closing') say(s.closer.title, 'One last song, all of us together.');
+  if (s.phase === 'closing') say(s.now.title, 'Our last song together.');
   if (s.phase === 'thanks') say(s.thanks, s.title);
   if (!open) { pending = null; error = ''; built = ''; text('note', ''); return; }
 
@@ -140,6 +219,7 @@ function render(s) {
       b.className = 'song';
       b.append(document.createElement('b'), document.createElement('span'));
       b.firstChild.textContent = song.title;
+      if (song.line) { const q = document.createElement('i'); q.textContent = `“${song.line}”`; b.firstChild.append(q); }
       b.onclick = () => vote(i);
       return b;
     }));
