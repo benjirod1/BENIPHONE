@@ -21,7 +21,10 @@ h1 { font-size: clamp(56px, 18vw, 84px); text-wrap: balance; overflow-wrap: anyw
 .song span { font-size: 20px; font-style: italic; white-space: nowrap; }
 .song b i { display: block; font-size: 21px; line-height: 1.15; margin-top: 4px; text-wrap: pretty; }
 .singing .song b i { font-size: 19px; margin-top: 2px; }
-.song.mine { background: var(--ink); color: #f3ead6; }
+.song.mine { background-color: var(--ink); color: #f3ead6; }
+/* The fill behind each song is its share of the votes so far. */
+.song { background-image: linear-gradient(rgb(41 36 32 / .17), rgb(41 36 32 / .17)); background-size: var(--w, 0%) 100%; background-repeat: no-repeat; transition: background-size .5s ease-out, background-color .15s; }
+.song.mine { background-image: linear-gradient(rgb(243 234 214 / .22), rgb(243 234 214 / .22)); }
 /* While a song is on, the words fill the page and the ballot becomes a sheet at the bottom. */
 #words { display: none; position: relative; flex: 1; flex-direction: column; justify-content: center; gap: .55em; font-size: clamp(38px, 11.5vw, 64px); line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; min-height: 0; }
 #words > * { transition: none; }
@@ -228,7 +231,10 @@ function render(s) {
   [...$('songs').children].forEach((b, i) => {
     b.classList.toggle('mine', i === mine);
     b.setAttribute('aria-pressed', i === mine);
-    b.lastChild.textContent = i === mine ? 'Your vote' : '';
+    const n = s.songs[i].votes;
+    b.lastChild.textContent = i === mine ? `Your vote, ${n}` : n;
+    b.lastChild.setAttribute('aria-label', `${i === mine ? 'Your vote, ' : ''}${n} ${n === 1 ? 'vote' : 'votes'}`);
+    b.style.setProperty('--w', `${(100 * n) / Math.max(1, s.total)}%`);
   });
   text('note', error || (mine !== null ? 'You can switch until voting closes.' : ''));
 }
