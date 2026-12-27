@@ -45,12 +45,11 @@ function leader() {
   return counts[fallback] === max ? fallback : counts.indexOf(max);
 }
 
+const singing = () => state.phase === 'closing' || (state.phase === 'locked' && !!state.singing);
 function nowPlaying() {
-  if (state.phase === 'thanks') return null;
-  const i = state.phase === 'closing' ? state.round : state.round - 1;
-  if (i < 0) return show.opener || null; // no opener: the first vote picks song one
-  const r = show.rounds[i];
-  return { era: r.era, title: r.songs[state.winners[i]], key: r.key };
+  // The MC talks between songs, so a vote opens with nothing playing. A winner is on once the operator says it started.
+  if (singing()) { const r = show.rounds[state.round]; return { era: r.era, title: r.songs[state.winners[state.round]], key: r.key }; }
+  return state.round === 0 && state.phase !== 'thanks' ? show.opener || null : null;
 }
 
 // Photos for each song: photos/1 goes with the first era's song, and so on.
@@ -60,7 +59,7 @@ const photoSets = show.rounds.map((_, i) => {
   try { return fs.readdirSync(path.join(PHOTO_DIR, String(i + 1))).filter((f) => /^\d+\.jpg$/.test(f)).sort(); } catch { return []; }
 });
 function photoSet() {
-  const i = state.phase === 'closing' ? state.round : state.phase === 'open' ? state.round - 1 : -1;
+  const i = singing() ? state.round : -1;
   if (i < 0) return -1;
   return photoSets[i].length ? i : photoSets.findIndex((s) => s.length); // an empty era borrows another's
 }
@@ -140,6 +139,7 @@ function lock(choice = leader()) {
   state.phase = 'locked';
   state.endsAt = null;
   state.winners[state.round] = choice;
+  state.singing = false;
 }
 function changed() { schedule(); save(); broadcast(); }
 
@@ -149,7 +149,13 @@ const actions = {
     else if (state.phase !== 'lobby') return false;
     state.phase = 'open';
     state.endsAt = null;
-    state.songAt = Date.now(); // the last winner starts as the next vote opens
+    state.singing = false;
+  },
+  started() { // the winner is playing; phones switch to its photos or words
+    if (state.phase !== 'locked' || state.singing) return false;
+    if (state.round === show.rounds.length - 1) return actions.closing();
+    state.singing = true;
+    state.songAt = Date.now();
   },
   countdown({ seconds }) {
     if (state.phase !== 'open' || !(seconds > 0 && seconds <= 600)) return false;

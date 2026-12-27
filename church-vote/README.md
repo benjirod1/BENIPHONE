@@ -1,6 +1,6 @@
 # Song vote
 
-Live song voting for a service: the room votes on the next song while you play the current one.
+Live song voting for a service: the room votes on the next song between songs, when the operator opens the vote.
 
 | Page | Who uses it |
 |---|---|
@@ -48,7 +48,7 @@ Open `/link` in Google Chrome on a computer that has a MIDI connection to Playba
 
 When a vote closes, the page sends the winning song's note once. According to MultiTracks, a song picked while another is playing starts when the current section ends. Opening, reloading or reconnecting the page never starts a song.
 
-Optional: MIDI cues in Playback can open and close the votes. The page lists them.
+Optional: MIDI cues in Playback can mark a song as started and close a vote. They never open one. The page lists them.
 
 Everything uses channel 16.
 
@@ -61,7 +61,7 @@ Not yet tested: cues coming back from Playback. Playback does not save MIDI cues
 
 ## Winner on the confidence monitor
 
-`node stage.js 192.168.1.50:1025` shows "NEXT: Friend of God" on ProPresenter's stage screen when a vote closes, and clears it when the next vote opens. Lyrics are not affected. Run it on a computer on ProPresenter's network, and leave it open.
+`node stage.js 192.168.1.50:1025` shows "NEXT: Friend of God" on ProPresenter's stage screen when a vote closes, and clears it when the song starts. Lyrics are not affected. Run it on a computer on ProPresenter's network, and leave it open.
 
 1. In ProPresenter, turn on Settings, Network, and use the address and port shown there.
 2. Add a Stage Message to the stage layout, next to the lyrics.
@@ -86,7 +86,7 @@ Tested against a stand-in for ProPresenter, not ProPresenter itself. Before the 
 1. Put `/screen` up with the QR code.
 2. During the welcome, **Open vote 1** to pick the opening song.
 3. To end a vote, press **Close in 30 seconds**. The vote locks itself. During a song, do this about a minute before it ends.
-4. Start the winner in Playback, then **Open next vote**. Repeat.
+4. When the winner starts in Playback, tap **Song started**. After the song, open the next vote when the MC says "vote now". Repeat.
 5. After the last vote, its winner is the last song. Press **Last song started**, then show the thank you screen when it ends.
 
 The big screen and ProPresenter are not controlled from here. Songs can start by themselves; see below.

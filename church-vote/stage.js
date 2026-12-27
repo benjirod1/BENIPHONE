@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (s) => console.log(`${new Date().toLocaleTimeString()}  ${s}`);
 
 function messageFor(s) {
-  if (s.phase === 'locked') return `NEXT: ${s.songs[s.winner].title}${s.key ? ` (${s.key})` : ''}`;
+  if (s.phase === 'locked' && !s.now) return `NEXT: ${s.songs[s.winner].title}${s.key ? ` (${s.key})` : ''}`;
   return '';
 }
 

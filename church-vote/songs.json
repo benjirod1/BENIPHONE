@@ -30,7 +30,6 @@
       "default": 0,
       "songs": [
         "O Come to the Altar",
-        "What a Beautiful Name",
         "Sing a New Song",
         "Good Good Father",
         "King of My Heart"
@@ -43,7 +42,8 @@
       "songs": [
         "Vine",
         "Poderoso Dios",
-        "Cristo Yo Te Amo"
+        "Cristo Yo Te Amo",
+        "Creo en Ti"
       ]
     },
     {
@@ -53,7 +53,7 @@
       "songs": [
         "Heart of God",
         "Do It Again",
-        "Here in the Presence"
+        "Here in the Presence", "What a Beautiful Name"
       ]
     },
     {
@@ -61,9 +61,10 @@
       "key": "",
       "default": 0,
       "songs": [
-        "Gratitude",
-        "Holy Forever",
-        "Praise"
+        "Goodness of God",
+        "More Than Able",
+        "Trust in God",
+        "Where You Are"
       ]
     }
   ],
