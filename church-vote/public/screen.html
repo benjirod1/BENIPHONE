@@ -72,7 +72,7 @@ live((s) => {
   big.hidden = !['locked', 'closing', 'thanks'].includes(s.phase);
   big.className = s.phase === 'locked' ? 'win' : '';
   text('sub', s.subtitle);
-  if (s.phase === 'locked') { text('lead', (s.now ? 'Next up' : 'First up') + ', from ' + s.era); text('title', s.songs[s.winner].title); }
+  if (s.phase === 'locked') { text('lead', (s.now ? 'Now singing' : s.round ? 'Next up' : 'First up') + ', from ' + s.era); text('title', s.songs[s.winner].title); }
   if (s.phase === 'closing') { text('lead', 'Our last song'); text('title', s.now.title); }
   if (s.phase === 'thanks') { text('lead', s.title); text('title', s.thanks); }
   // Shrink long titles until they fit.
@@ -81,7 +81,7 @@ live((s) => {
     if (big.scrollHeight <= big.clientHeight && $('title').scrollWidth <= big.clientWidth) break;
   }
   text('era', s.era);
-  text('ask', s.now ? 'What should we sing next?' : 'What should we sing first?');
+  text('ask', s.round ? 'What should we sing next?' : 'What should we sing first?');
   text('now', s.now ? 'Now singing: ' + s.now.title : '');
   const id = s.round + s.songs.map((x) => x.title).join('|');
   if (id !== built) {

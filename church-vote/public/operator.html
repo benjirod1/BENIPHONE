@@ -73,23 +73,25 @@ function render(s) {
   text('step', s.phase === 'lobby' ? 'Before the first vote' : ['open', 'locked'].includes(s.phase) ? `Vote ${s.round + 1} of ${s.rounds}, ${s.era}` : 'Voting finished');
   text('phones', s.phones + (s.phones === 1 ? ' phone' : ' phones') + ' connected. Playback link ' + (s.linked ? 'on' : 'off'));
   const cue = $('cue');
-  cue.className = s.phase === 'locked' ? 'go' : '';
+  const on = s.phase === 'locked' && !!s.now;
+  cue.className = s.phase === 'locked' && !on ? 'go' : '';
   const say = (h, p) => { text('head', h); text('help', p); };
-  if (s.phase === 'lobby') say('QR code is up', s.now ? `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.` : 'Open the first vote during the welcome. It picks the opening song.');
+  if (s.phase === 'lobby') say('QR code is up', s.now ? `Start ${s.now.title}${inKey(s.now.key)} in Playback, then open the vote.` : 'Wait for the MC to say "vote now", then open the vote.');
   if (s.phase === 'open') say('Voting is open', `${s.now ? `Now singing ${s.now.title}. ` : ''}${s.total} ${s.total === 1 ? 'vote' : 'votes'} in.`);
-  if (s.phase === 'locked') say(s.songs[s.winner].title, s.linked ? `Sent to Playback${inKey(s.key)}. If it doesn't start, tap it there.` : `Start this next in Playback${inKey(s.key)}.`);
+  if (on) say('Now singing ' + s.now.title, 'When the song is over and the MC says "vote now", open the next vote.');
+  if (s.phase === 'locked' && !on) say(s.songs[s.winner].title, (s.linked ? `Sent to Playback${inKey(s.key)}. If it doesn't start, tap it there.` : `Start this next in Playback${inKey(s.key)}.`) + ' Tap Song started when it begins.');
   if (s.phase === 'closing') say(s.now.title, 'This is the last song. When it ends, show the thank you screen.');
   if (s.phase === 'thanks') say('Thank you screen is up', "You're done.");
 
   // Rebuild buttons only when the step changes, so a vote coming in never moves a button mid-tap.
-  const k = s.phase + s.round;
+  const k = s.phase + s.round + on;
   if (k !== key) {
     key = k; text('err', '');
     const btn = (label, fn, main) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; return b; };
     const list = {
       lobby: () => [btn('Open vote 1', () => act('open'), true)],
       open: () => [btn('Close in 30 seconds', () => act('countdown', { seconds: 30 }), true), btn('10 seconds', () => act('countdown', { seconds: 10 })), btn('60 seconds', () => act('countdown', { seconds: 60 })), btn('Close now', () => act('lock'))],
-      locked: () => [last ? btn('Last song started', () => act('closing'), true) : btn('Song started. Open next vote', () => act('open'), true), btn('Reopen this vote', () => act('reopen'))],
+      locked: () => [...(on ? [] : [btn(last ? 'Last song started' : 'Song started', () => act('started'), true)]), ...(last ? [] : [btn(on ? `MC said "vote now". Open vote ${s.round + 2}` : `Skip ahead and open vote ${s.round + 2}`, () => act('open'), on)]), ...(on ? [] : [btn('Reopen this vote', () => act('reopen'))])],
       closing: () => [btn('Show thank you screen', () => act('thanks'), true)],
       thanks: () => [],
     }[s.phase]();

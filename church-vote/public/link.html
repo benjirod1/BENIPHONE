@@ -108,10 +108,9 @@ async function onCue(e) {
   if (!isLive || !state || st !== (0x90 | CH) || !vel) return;
   try {
     if (note === NOTE.open) {
-      const last = state.round === state.rounds - 1;
-      if (state.phase === 'lobby' || (state.phase === 'locked' && !last)) { await control('open'); log('Playback opened the vote'); }
-      else if (state.phase === 'locked') { await control('closing'); log('The last song started'); }
-      else log('Open cue ignored: nothing to open right now');
+      // Playback never opens a vote. The operator does that when the MC says "vote now".
+      if (state.phase === 'locked' && !state.now) { await control('started'); log('The song started'); }
+      else log('Song cue ignored: no winner is waiting to start');
     }
     if (note === NOTE.wrap) {
       if (state.phase === 'open') { if (state.remainingMs === null) { await control('countdown', { seconds: WRAP_SECONDS }); log('Playback started the countdown'); } }
@@ -163,7 +162,7 @@ async function begin() {
   $('songs').replaceChildren(...songs.map((s) => row(s.title, `${s.era}, note ${s.note}`, () => press(s.note, s.title))));
   $('extras').replaceChildren(row('Play', `Note ${NOTE.play}`, () => press(NOTE.play, 'Play')), row('Select (Jump to)', `Note ${NOTE.select}`, () => press(NOTE.select, 'Select')));
   $('cues').replaceChildren(
-    row('Open the next vote', `Channel 16, note ${NOTE.open}, velocity 127. Put it near the start of every song. In the last era there is no next vote, so it marks the last song as started.`),
+    row('Song started', `Optional. Channel 16, note ${NOTE.open}, velocity 127, at the start of a song. It switches phones to that song. It never opens a vote; the operator does that.`),
     row('Wrap up', `Channel 16, note ${NOTE.wrap}, velocity 127. Put it at the start of every voted song's final section. It closes the vote after ${WRAP_SECONDS} seconds. In the last era it does nothing.`));
   for (const k of ['out', 'in', 'firstThen', 'laterThen']) { $(k).value = store(k); $(k).onchange = () => { store(k, $(k).value); ports(); }; }
   midi.onstatechange = ports; ports();
