@@ -87,10 +87,20 @@ Tested against a stand-in for ProPresenter, not ProPresenter itself. Before the 
 2. During the welcome, **Open vote 1** to pick the opening song.
 3. To end a vote, press **Close in 30 seconds**. The vote locks itself. During a song, do this about a minute before it ends.
 4. Start the winner in Playback, then **Open next vote**. Repeat.
-5. After the last vote: closing song, then the thank you screen.
+5. After the last vote, its winner is the last song. Press **Last song started**, then show the thank you screen when it ends.
 
 The big screen and ProPresenter are not controlled from here. Songs can start by themselves; see below.
 
 One vote per browser. Someone determined could vote again from a private tab.
+
+## Photos on phones
+
+While a song is on, phones show photos from that song's era, and people can tap hearts that float up on every phone. The vote slides up when the countdown starts, then the winner takes over. Everyone sees the same photo at the same time.
+
+Photos of people never go in this public repo (`photos/*/` is ignored). Sort the originals into folders that start with the era's number, then make small copies without location data (macOS):
+
+    swiftc -o /tmp/prepare photos/prepare.swift && /tmp/prepare "$HOME/Desktop/Church Photos" photos
+
+Restart the server afterward. Photos are only handed out while their song is on. An era without photos borrows another era's. With any photos in place, phones never show lyrics.
 
 Tests: `npm test`

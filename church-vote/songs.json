@@ -9,7 +9,8 @@
       "songs": [
         "Blessed Be Your Name",
         "Friend of God",
-        "God of Wonders"
+        "Open the Eyes of My Heart",
+        "Draw Me Close"
       ]
     },
     {
@@ -17,9 +18,10 @@
       "key": "",
       "default": 0,
       "songs": [
-        "I Am Free",
-        "Healer",
-        "Waiting Here For You"
+        "Worshiping You",
+        "To Worship You I Live",
+        "The More I Seek You",
+        "The Anthem"
       ]
     },
     {
@@ -27,9 +29,21 @@
       "key": "",
       "default": 0,
       "songs": [
-        "Good Good Father",
+        "O Come to the Altar",
         "What a Beautiful Name",
-        "No Longer Slaves"
+        "Sing a New Song",
+        "Good Good Father",
+        "King of My Heart"
+      ]
+    },
+    {
+      "era": "En español",
+      "key": "",
+      "default": 0,
+      "songs": [
+        "Vine",
+        "Poderoso Dios",
+        "Cristo Yo Te Amo"
       ]
     },
     {
@@ -37,9 +51,9 @@
       "key": "",
       "default": 0,
       "songs": [
-        "Way Maker",
-        "Goodness of God",
-        "Living Hope"
+        "Heart of God",
+        "Do It Again",
+        "Here in the Presence"
       ]
     },
     {
@@ -53,9 +67,5 @@
       ]
     }
   ],
-  "closer": {
-    "title": "Amazing Grace",
-    "key": ""
-  },
   "thanks": "Thank you for singing with us."
 }

@@ -9,9 +9,12 @@ const qrcode = require('./vendor/qrcode.js');
 const show = JSON.parse(fs.readFileSync(process.env.SONGS_FILE || path.join(__dirname, 'songs.json'), 'utf8'));
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'state.json');
 const PORT = Number(process.env.PORT ?? 3000);
+// Optional: a few words people will recognize, shown in quotes under each title. {"Song title": "words"}. Kept out of the public repo.
+const LINES_FILE = process.env.LINES_FILE || path.join(__dirname, 'lines.json');
+const lines = JSON.parse(process.env.SONG_LINES || (fs.existsSync(LINES_FILE) ? fs.readFileSync(LINES_FILE, 'utf8') : '{}'));
 const PIN = process.env.OPERATOR_PIN || String(crypto.randomInt(100000, 1000000));
 
-// phase: lobby -> open <-> locked (once per round) -> closing -> thanks
+// phase: lobby -> open <-> locked (once per round) -> closing (the last winner is being sung) -> thanks
 const fresh = () => ({ phase: 'lobby', round: 0, endsAt: null, winners: [], votes: show.rounds.map(() => ({})) });
 let state = fresh();
 try {
@@ -43,11 +46,27 @@ function leader() {
 }
 
 function nowPlaying() {
-  if (state.phase === 'closing') return show.closer;
   if (state.phase === 'thanks') return null;
-  if (state.round === 0) return show.opener || null; // no opener: the first vote picks song one
-  const r = show.rounds[state.round - 1];
-  return { era: r.era, title: r.songs[state.winners[state.round - 1]], key: r.key };
+  const i = state.phase === 'closing' ? state.round : state.round - 1;
+  if (i < 0) return show.opener || null; // no opener: the first vote picks song one
+  const r = show.rounds[i];
+  return { era: r.era, title: r.songs[state.winners[i]], key: r.key };
+}
+
+// Photos for each song: photos/1 goes with the first era's song, and so on.
+// They are only handed out while their song is on. Without any photos, phones keep the plain voting page.
+const PHOTO_DIR = process.env.PHOTO_DIR || path.join(__dirname, 'photos');
+const photoSets = show.rounds.map((_, i) => {
+  try { return fs.readdirSync(path.join(PHOTO_DIR, String(i + 1))).filter((f) => /^\d+\.jpg$/.test(f)).sort(); } catch { return []; }
+});
+function photoSet() {
+  const i = state.phase === 'closing' ? state.round : state.phase === 'open' ? state.round - 1 : -1;
+  if (i < 0) return -1;
+  return photoSets[i].length ? i : photoSets.findIndex((s) => s.length); // an empty era borrows another's
+}
+function photos() {
+  const i = photoSet();
+  return i < 0 ? null : { urls: photoSets[i].map((f) => `/photo/${i + 1}/${f}`), elapsedMs: Date.now() - (state.songAt || 0) };
 }
 
 const clients = new Set();
@@ -56,14 +75,14 @@ function view() {
   const r = show.rounds[state.round];
   const counts = tally();
   return {
-    title: show.title, subtitle: show.subtitle, thanks: show.thanks, closer: show.closer,
+    title: show.title, subtitle: show.subtitle, thanks: show.thanks,
     phase: state.phase, round: state.round, rounds: show.rounds.length, era: r.era, key: r.key,
-    songs: r.songs.map((title, i) => ({ title, votes: counts[i] })),
+    songs: r.songs.map((title, i) => ({ title, line: lines[title] || '', votes: counts[i] })),
     total: counts.reduce((a, b) => a + b, 0),
     winner: state.phase === 'locked' ? state.winners[state.round] : null,
     leader: leader(),
     now: nowPlaying(),
-    lyric,
+    lyric: photoSets.some((s) => s.length) ? null : lyric, photos: photos(), // phones show photos or lyrics, never both
     remainingMs: state.endsAt ? Math.max(0, state.endsAt - Date.now()) : null,
     linked: [...clients].some((c) => links.has(c.link)),
     phones: new Set([...clients].filter((c) => c.voter).map((c) => c.voter)).size,
@@ -82,6 +101,20 @@ function setLyric(l) {
   lyric = next;
   const v = view(); // straight out: lyrics can't wait for the vote batching
   for (const c of clients) push(c, v);
+}
+
+// Hearts tapped on the photos, sent on to every phone in small batches.
+const lastHeart = new Map();
+let hearts = 0, heartTimer = null;
+function heart(voter) {
+  const now = Date.now();
+  if (now - (lastHeart.get(voter) || 0) < 150) return;
+  lastHeart.set(voter, now);
+  hearts++;
+  heartTimer ??= setTimeout(() => {
+    for (const c of clients) if (c.voter) c.res.write(`event: hearts\ndata: ${hearts}\n\n`);
+    hearts = 0; heartTimer = null;
+  }, 400);
 }
 
 let queued = null;
@@ -116,6 +149,7 @@ const actions = {
     else if (state.phase !== 'lobby') return false;
     state.phase = 'open';
     state.endsAt = null;
+    state.songAt = Date.now(); // the last winner starts as the next vote opens
   },
   countdown({ seconds }) {
     if (state.phase !== 'open' || !(seconds > 0 && seconds <= 600)) return false;
@@ -134,6 +168,7 @@ const actions = {
   closing() {
     if (state.phase !== 'locked' || state.round !== show.rounds.length - 1) return false;
     state.phase = 'closing';
+    state.songAt = Date.now();
   },
   thanks() { if (state.phase !== 'closing') return false; state.phase = 'thanks'; },
   reset() { state = fresh(); },
@@ -198,6 +233,18 @@ async function handle(req, res) {
     if (p === '/' && !voterOf(req)) headers['Set-Cookie'] = `voter=${crypto.randomBytes(16).toString('hex')}; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax`;
     res.writeHead(200, headers);
     return fs.createReadStream(path.join(__dirname, 'public', file)).pipe(res);
+  }
+  const pic = req.method === 'GET' && /^\/photo\/(\d+)\/(\d+\.jpg)$/.exec(p);
+  if (pic) {
+    const i = Number(pic[1]) - 1;
+    if (i !== photoSet() || !photoSets[i].includes(pic[2])) return reply(res, 404, { error: 'Not found' });
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Robots-Tag': 'noindex' });
+    return fs.createReadStream(path.join(PHOTO_DIR, pic[1], pic[2])).pipe(res);
+  }
+  if (req.method === 'POST' && p === '/heart') {
+    const voter = voterOf(req);
+    if (voter && photoSet() >= 0) heart(voter);
+    return reply(res, 200, { ok: true });
   }
   if (req.method === 'GET' && p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
